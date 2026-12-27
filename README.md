@@ -155,7 +155,7 @@ For a file with a listed ending, dogtag refuses:
 
 - **A listed folder in the wrong place.** `src/scripts/release.ts`, since `scripts` stands outside `src`, and `core/runtime.ts`, since `core` stands inside `src` or `lib`.
 - **A loose file where each thing has a folder.** `services/worker.ts` belongs into a folder of its own, such as `services/worker/worker.ts`.
-- **Code among texts and pictures.** `docs/build.ts` and `assets/draw.ts`.
+- **Code among texts and pictures.** `docs/build.ts` and `assets/draw.ts`, but not `docs/.vitepress/config.ts`, since a folder that begins with a dot belongs to a tool.
 
 ```sh
 dogtag docs/read_edge_hot.go

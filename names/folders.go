@@ -15,7 +15,7 @@ type Folder struct {
 	Promise string `json:"promise"`
 	// Apart says that it has one folder for each thing, so that no file lies right in it.
 	Apart bool `json:"apart"`
-	// NoCode says that no file of a listed language lies in it.
+	// NoCode says that no file of a listed language lies in it or below, but for those of a tool, below a folder that begins with a dot.
 	NoCode bool `json:"nocode"`
 	// Rules are what only a look into the files can tell.
 	Rules []string `json:"rules"`
@@ -28,11 +28,13 @@ func (l *List) Place(file string) error {
 	if filepath.IsAbs(file) || strings.HasPrefix(way, "/") || strings.HasPrefix(way, "../") {
 		return nil
 	}
+	folders := way[:strings.LastIndex(way, "/")+1]
+	tool := strings.HasPrefix(folders, ".") || strings.Contains(folders, "/.")
 	var wrong *Failure
 	src, inside, last := false, false, ""
 	loose := l.listed(way, func(folder *Folder) {
 		if wrong == nil {
-			wrong = folder.wrong(src, inside)
+			wrong = folder.wrong(src, inside, tool)
 		}
 		src = src || folder.Name == "src"
 		inside = inside || src || folder.Name == "lib"
@@ -48,14 +50,14 @@ func (l *List) Place(file string) error {
 	return wrong
 }
 
-// wrong gives the rule a folder breaks by standing inside a src folder or not, or inside a src or lib folder or not, and nil when it breaks none.
-func (f *Folder) wrong(src, inside bool) *Failure {
+// wrong gives the rule a folder breaks by standing inside a src folder or not, or inside a src or lib folder or not, and nil when it breaks none. The code of a tool, in a folder that begins with a dot, may lie below any.
+func (f *Folder) wrong(src, inside, tool bool) *Failure {
 	switch {
 	case f.Where == "outside" && src:
 		return &Failure{Reason: fmt.Sprintf("the folder %q stands inside src", f.Name), Next: "move it out of src, or give it another name"}
 	case f.Where == "inside" && !inside:
 		return &Failure{Reason: fmt.Sprintf("the folder %q stands outside src and lib", f.Name), Next: "move it into one of them, or give the folder another name"}
-	case f.NoCode:
+	case f.NoCode && !tool:
 		return &Failure{Reason: fmt.Sprintf("%q holds no code", f.Name), Next: "move the file out of it, or list it under [[keep]] in dogtag.toml"}
 	}
 	return nil

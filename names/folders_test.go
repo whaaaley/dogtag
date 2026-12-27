@@ -57,7 +57,9 @@ func placed(l *List, path string) bool {
 			if folder.Name != name {
 				continue
 			}
-			if folder.NoCode || folder.Where == "outside" && stands("src") || folder.Where == "inside" && !stands("src") && !stands("lib") || folder.Apart && i == len(folders)-1 {
+			// Rule 14 lets a tool's folder hold code.
+			tool := slices.ContainsFunc(folders[i:], func(below string) bool { return strings.HasPrefix(below, ".") })
+			if folder.NoCode && !tool || folder.Where == "outside" && stands("src") || folder.Where == "inside" && !stands("src") && !stands("lib") || folder.Apart && i == len(folders)-1 {
 				return false
 			}
 		}

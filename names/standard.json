@@ -264,7 +264,7 @@
     {"name": "crates", "where": "outside", "promise": "One folder for each Rust crate.", "apart": true},
     {"name": "cmd", "where": "outside", "promise": "One folder for each Go command.", "apart": true},
     {"name": "lib", "where": "outside", "promise": "Shared inside the project.", "rules": ["loads nothing from src or services"]},
-    {"name": "packages", "where": "outside", "promise": "Repositories of our own, as Git submodules.", "apart": true, "rules": ["each folder stands in .gitmodules"]},
+    {"name": "packages", "where": "outside", "promise": "One folder for each package.", "apart": true},
     {"name": "third_party", "where": "outside", "promise": "Other people's code, kept apart.", "apart": true, "rules": ["each folder has its license"]},
     {"name": "tools", "where": "outside", "promise": "One folder for each program that helps to work on the project.", "apart": true, "rules": ["each has its own main"]},
     {"name": "scripts", "where": "outside", "promise": "Small programs run by hand or in CI.", "rules": ["src loads none"]},
@@ -284,6 +284,10 @@
     {"name": "workflows", "where": "inside", "promise": "The steps of long work."}
   ],
   "paths": [
+    {"path": "docs/.vitepress/config.ts", "good": true, "why": "a folder that begins with a dot belongs to a tool, and so does its code"},
+    {"path": "assets/icons/.build/draw.ts", "good": true, "why": "the same holds at any depth below assets"},
+    {"path": "docs/guide/.eslintrc.js", "good": false, "why": "only the file begins with a dot, and no folder"},
+    {"path": "src/tools/.cache/run.ts", "good": false, "why": "tools stands inside src, whatever lies below it"},
     {"path": "tools/package.json", "good": true, "why": "not a file of a language, so not judged"},
     {"path": "src/notes/list.ts", "good": true, "why": "notes is a word of the product, so a domain"},
     {"path": "services/api/src/worker.ts", "good": true, "why": "a program in a folder of its own"},

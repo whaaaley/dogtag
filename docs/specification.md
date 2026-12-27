@@ -51,7 +51,7 @@ The words MUST, MUST NOT, SHOULD and MAY are used as [RFC 2119](https://www.ietf
 11. In the folders `edges`, `clients`, `consumers`, `scheduled` and `workflows`, the folder is the tag. Where a dot joins the parts, one word after the name MAY say there what is outside, as in `notes.db.ts` or `checkout.stripe.ts`.
 12. A folder MAY have any name. A name from the list of folders below means what the list says, and MUST stand where the list says, at any depth there: outside every `src` folder, inside a `src` or `lib` folder, or anywhere.
 13. A file MUST NOT lie right in `services`, `crates`, `cmd`, `packages`, `third_party`, `tools` or `domains`, which have one folder for each thing. Each of those folders has a name of its own, which is not read as a name from the list, so `services/docs/config.ts` belongs to a service called docs.
-14. A file MUST NOT lie in `docs` or `assets`, or anywhere below them.
+14. A file MUST NOT lie in `docs` or `assets`, or anywhere below them, except below a folder there whose name begins with a dot, as in `docs/.vitepress/config.ts`.
 15. Rules 12 to 14 hold for files with an ending from the table below, so a text or a picture MAY lie anywhere. The folders are those from the root of the project on. A folder whose name begins with a dot belongs to a tool, and neither it nor a folder below it is read as a name from the list.
 
 ### Grammar
@@ -136,7 +136,7 @@ They count in TypeScript, JavaScript and Vue files only.
 | outside `src` | `crates` | One folder for each Rust crate |
 | outside `src` | `cmd` | One folder for each Go command |
 | outside `src` | `lib` | Shared inside the project |
-| outside `src` | `packages` | Repositories of our own, as Git submodules |
+| outside `src` | `packages` | One folder for each package |
 | outside `src` | `third_party` | Other people's code, kept apart |
 | outside `src` | `tools` | One folder for each program that helps to work on the project |
 | outside `src` | `scripts` | Small programs run by hand or in CI |
