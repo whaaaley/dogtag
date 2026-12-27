@@ -134,9 +134,53 @@ It suggests a name only when that name would pass.
 
 Below a folder called `edges`, `clients`, `consumers`, `scheduled` or `workflows`, one word after the name may say what is outside, such as `src/edges/notes.db.ts`.
 
-### Works well with
+### dogtag.toml
 
-Dogtag checks the names, and a rule tool can check the contents, since the tag in a name picks the files its rules are for.
+Dogtag reads `dogtag.toml` from the current folder, which in a hook is the repository's root.
+The file is optional, and so is every part but `version`:
+
+```toml
+version = 1
+
+# A tag of the project's own needs a promise.
+[[tag]]
+name = "check"
+promise = "Looks for one sort of mistake, and changes nothing."
+languages = ["typescript"]
+place = "holds"
+
+# Another separator for one ending, "." or "_".
+[separators]
+".rs" = "."
+
+# A name that something else decides stays as it is, with the reason.
+[[keep]]
+path = "src/routes/**"
+why = "The router reads the address from the file's name."
+```
+
+- `languages` are `go`, `rust`, `c`, `python`, `ruby` and `typescript`, which also covers JavaScript and Vue. Without it the tag is for every language.
+- `place` is one of `hot`, `edge`, `holds`, `runs`, `purpose`, `build`, `system`, `processor` and `test`, in that order in a name. Without it the tag says what the file `holds`.
+- `[separators]` can't change Go's `_`, since Go itself reads `_test.go`.
+- In a `path`, `*` stands for any characters but `/`, and `**` for any characters at all. It is matched against the whole path from the current folder.
+
+Dogtag refuses a file with another version, an unknown key, another separator for Go, a tag without a promise or with a name the standard already has, or a `keep` without its `why`, and exits 2.
+
+## Performance
+
+Dogtag reads its list and settings once, asks Git once for the files, and opens none of them.
+
+### Size
+
+<img src="results-size.svg" width="100%" alt="Lines of code of dogtag and ls-lint">
+
+The chart counts the Go code of both, with tests but without blanks, comments or generated code.
+`scripts/loc.sh` draws it again from the tracked files.
+
+## Works well with
+
+Dogtag needs none of these other tools.
+It checks the names, and a rule tool can check the contents, since the tag in a name picks the files its rules are for.
 [Canon](https://github.com/whaaaley/canon), by the author of dogtag, does that for text, code patterns and settings.
 In a `canon.toml`, this rule keeps three slow things out of the Go files whose names end in `_hot`:
 
@@ -155,48 +199,6 @@ Code in a hot file runs often, so it makes no new memory and waits for nothing.
 ```
 
 [Alint](https://github.com/asamarts/alint), [ast-grep](https://ast-grep.github.io) and, for JavaScript and TypeScript, [ESLint](https://eslint.org) pick files by name in their rules too.
-
-### dogtag.toml
-
-Dogtag reads `dogtag.toml` from the current folder, which in a hook is the repository's root.
-The file is optional, and so is every part but `version`:
-
-```toml
-version = 1
-
-# A tag of the project's own needs a promise.
-[[tag]]
-name = "check"
-promise = "Looks for one sort of mistake, and changes nothing."
-languages = ["typescript"]
-place = "holds"
-
-# Another separator for one ending, "." or "_". Go keeps its own, since Go itself reads _test.go.
-[separators]
-".rs" = "."
-
-# A name that something else decides stays as it is, with the reason.
-[[keep]]
-path = "src/routes/**"
-why = "The router reads the address from the file's name."
-```
-
-- `languages` are `go`, `rust`, `c`, `python`, `ruby` and `typescript`, which also covers JavaScript and Vue. Without it the tag is for every language.
-- `place` is one of `hot`, `edge`, `holds`, `runs`, `purpose`, `build`, `system`, `processor` and `test`, in that order in a name. Without it the tag says what the file `holds`.
-- In a `path`, `*` stands for any characters but `/`, and `**` for any characters at all. It is matched against the whole path from the current folder.
-
-Dogtag refuses a file with another version, an unknown key, another separator for Go, a tag without a promise or with a name the standard already has, or a `keep` without its `why`, and exits 2.
-
-## Performance
-
-Dogtag reads its list and settings once, asks Git once for the files, and opens none of them.
-
-### Size
-
-<img src="results-size.svg" width="100%" alt="Lines of code of dogtag and ls-lint">
-
-The chart counts the Go code of both, with tests but without blanks, comments or generated code.
-`scripts/loc.sh` draws it again from the tracked files.
 
 ## Compared with other tools
 
