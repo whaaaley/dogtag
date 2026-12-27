@@ -1,0 +1,54 @@
+<section aria-labelledby="setup">
+<h2 id="setup">Set up dogtag</h2>
+<picture><source media="(prefers-color-scheme: light)" srcset="dogtag-header-light.svg"><img class="logo" src="dogtag-header.svg" width="702" height="102" alt="dogtag (n.): the small plate a file wears to say what it is and where it belongs."></picture>
+<p>Dogtag is the command that checks names against the list. With <a href="https://go.dev/dl/">Go</a> 1.27.4 or later, run this in a Git repository:</p>
+<pre><code>go install github.com/whaaaley/dogtag@latest
+dogtag</code></pre>
+<p>If the shell doesn't find <code>dogtag</code>, add Go's bin folder, usually <code>~/go/bin</code>, to your <code>PATH</code>. At the root of the repository, <code>dogtag</code> checks every file Git tracks. It prints nothing when all is well, and otherwise says for each name what is wrong and what to write instead.</p>
+<h3>Before every commit</h3>
+<p>Write this as <code>.hooks/pre-commit</code>, with the version you want in place of <code>latest</code>, make it executable, and run <code>git config core.hooksPath .hooks</code> in each clone:</p>
+<pre><code>#!/bin/sh
+exec go run github.com/whaaaley/dogtag@latest --staged</code></pre>
+<p>It checks only new, copied and renamed files, so a project can start today and rename its older files when it likes.</p>
+<h3>Tags of your own</h3>
+<p>The standard's tags work without any settings. A project adds its own in <code>dogtag.toml</code>, each with a promise:</p>
+<pre><code>version = 1
+
+[[tag]]
+name = "check"
+promise = "Looks for one sort of mistake, and changes nothing."
+
+# A name that something else decides stays as it is, with the reason.
+[[keep]]
+path = "src/routes/**"
+why = "The router reads the address from the file's name."</code></pre>
+</section>
+
+<section aria-labelledby="with">
+<h2 id="with">Works well with</h2>
+<p>Dogtag checks the names, and canon checks the contents: the tag in a name picks the files a rule is for. Other rule tools can do the same.</p>
+<ul>
+<li><a href="https://github.com/whaaaley/canon">Canon</a>, by the author of dogtag, checks text, code patterns and settings in the files a rule's <code>paths</code> name.</li>
+<li><a href="https://github.com/asamarts/alint">alint</a> checks a repository's structure and text, for the files its <code>paths</code> name.</li>
+<li><a href="https://ast-grep.github.io">ast-grep</a> finds code patterns, in the files a rule's <code>files</code> name.</li>
+<li><a href="https://eslint.org">ESLint</a> checks JavaScript and TypeScript, and turns rules on for the <code>files</code> a config names.</li>
+</ul>
+<p>This rule for canon keeps three slow things out of the Go files whose names end in <code>_hot</code>. Save it as <code>canon.toml</code> at the root of the repository, and <code>canon check</code> holds it:</p>
+<pre><code>version = 4
+ignore = []
+uses = []
+
+[keys]
+
+[[rule]]
+title = "A hot file wastes nothing"
+paths = ["**/*_hot.go"]
+claims = [
+  { op = "not contains", value = "make(" },
+  { op = "not contains", value = "defer " },
+  { op = "not contains", value = "fmt." },
+]
+why = """
+Code in a hot file runs often, so it makes no new memory and waits for nothing.
+"""</code></pre>
+</section>

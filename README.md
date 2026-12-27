@@ -121,7 +121,7 @@ A name is a word of its own, then its tags, then the language's ending:
 
 The separator follows the language, and the order of the tags is the same everywhere.
 Some tags are for every language. Others are for one or a few, such as `router` for TypeScript and `cgo` for Go, and are ordinary words elsewhere.
-[The specification](docs/specification.md) lists every tag with its promise, and [names/standard.json](names/standard.json) holds the same list for programs.
+[The specification](docs/specification.md), which is also [the website](https://whaaaley.github.io/dogtag/), lists every tag with its promise, and [names/standard.json](names/standard.json) holds the same list for programs.
 
 Dogtag refuses:
 
@@ -138,12 +138,12 @@ Below a folder called `edges`, `clients`, `consumers`, `scheduled` or `workflows
 
 Dogtag checks the names, and a rule tool can check the contents, since the tag in a name picks the files its rules are for.
 [Canon](https://github.com/whaaaley/canon), by the author of dogtag, does that for text, code patterns and settings.
-This rule keeps three slow things out of the hot Go files whose names end in `_hot` or `_hot_edge`:
+In a `canon.toml`, this rule keeps three slow things out of the Go files whose names end in `_hot`:
 
 ```toml
 [[rule]]
 title = "A hot file wastes nothing"
-paths = ["**/*_hot.go", "**/*_hot_edge.go"]
+paths = ["**/*_hot.go"]
 claims = [
   { op = "not contains", value = "make(" },
   { op = "not contains", value = "defer " },
@@ -223,6 +223,7 @@ src/
   settings/                   dogtag.toml
 docs/
   specification.md            Conventional Files, with its grammar
+site/                         writes the website from the specification and its own page on dogtag
 assets/                       README header graphic, for a dark and a light page
 SKILL.md                      rules for coding agents that name files
 AGENTS.md, CLAUDE.md          links to this README, for coding agents
@@ -236,7 +237,7 @@ results-size.svg              the lines-of-code chart above
 scripts/
   check                       runs the lint, test and rule checks
   loc.sh                      draws results-size.svg
-.github/workflows/            check.yaml runs the checks, and release.yaml releases main once they pass
+.github/workflows/            check.yaml runs the checks, release.yaml releases main once they pass, and site.yaml publishes the website
 ```
 
 ## Testing instructions
@@ -251,6 +252,8 @@ Run each check from the repository's root:
 
 `go test -fuzz FuzzCheck -fuzztime 1m ./names` tries names nobody thought of.
 
+`go run ./site` writes the website to `site/dist`, which also opens from there without a server. Its tests need Chrome or Chromium, to see that no label wraps.
+
 ## Releases
 
 Each push to `main` runs `.github/workflows/release.yaml`, which releases dogtag with [cadence](https://github.com/whaaaley/cadence), at the version the workflow pins, once the checks pass.
@@ -258,6 +261,7 @@ Each push to `main` runs `.github/workflows/release.yaml`, which releases dogtag
 ## Code style
 
 Dogtag is written in Go with one dependency, `github.com/pelletier/go-toml/v2`, which decodes `dogtag.toml`.
+The website is written with one more, `github.com/yuin/goldmark`, which turns the specification into a page. The command doesn't hold it.
 The code is formatted by `gofmt` and checked by `go vet`.
 
 ## Unsupported

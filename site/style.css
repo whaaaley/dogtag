@@ -1,0 +1,93 @@
+@font-face { font-family: Inter; font-display: swap; src: url(fonts/Inter-Regular.woff2) }
+@font-face { font-family: Inter; font-weight: 600; font-display: swap; src: url(fonts/Inter-SemiBold.woff2) }
+@font-face { font-family: 'JetBrains Mono'; font-display: swap; src: url(fonts/JetBrainsMono-Regular.woff2) }
+
+:root {
+  color-scheme: dark light;
+  --ground: light-dark(#fbfbfc, #101315);
+  --raised: light-dark(#eff1f3, #1a1e22);
+  --line: light-dark(#d9dde1, #272d32);
+  --text: light-dark(#23272c, #dcdee0);
+  --quiet: light-dark(#5f666f, #9ba1a8);
+  --blue: light-dark(#0369a1, #38b0ec);
+  --gold: light-dark(#946200, #e8b65c);
+}
+
+* { box-sizing: border-box }
+html { scroll-padding-top: 1rem; -webkit-text-size-adjust: 100% }
+body { margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2.5rem); max-width: 73.75rem; background: var(--ground); color: var(--text); font: 1.0625rem/1.7 Inter, system-ui, sans-serif }
+a { color: var(--blue); text-underline-offset: 0.18em; white-space: nowrap }
+a code { overflow-wrap: normal }
+a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px }
+strong { font-weight: 600 }
+code, pre { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-ligatures: none }
+code { font-size: 0.9375rem; overflow-wrap: anywhere }
+h1, h2, h3 { line-height: 1.2; font-weight: 600 }
+h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); margin: 0 0 1rem; letter-spacing: -0.015em }
+h2 { font-size: 1.8rem; margin: 4.5rem 0 0.9rem; letter-spacing: -0.01em }
+h3 { font-size: 1.2rem; margin: 2rem 0 0.5rem }
+p, ul, ol { margin: 0 0 1rem }
+ul, ol { padding-left: 1.3rem }
+li { margin-bottom: 0.4rem }
+
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 1.5rem; padding: 1.1rem 0; border-bottom: 1px solid var(--line) }
+.top nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.3rem }
+.top a { color: var(--text); text-decoration: none }
+.top a:hover { text-decoration: underline }
+.home { font-weight: 600 }
+
+.intro { padding-top: clamp(2.5rem, 8vw, 5rem) }
+.lead { font-size: 1.25rem; line-height: 1.5 }
+.built { display: flex; flex-wrap: wrap; row-gap: 1rem; margin-top: 2.2rem }
+.part { display: flex; flex-direction: column; padding-right: 1.4rem }
+.part b { font: 400 clamp(1.5rem, 6vw, 2.6rem)/1.2 "JetBrains Mono", ui-monospace, monospace; border-bottom: 3px solid var(--line); padding-bottom: 0.3rem; margin-right: -1.4rem; padding-right: 0.35rem }
+.part.tag b { color: var(--blue); border-color: var(--blue) }
+.part i { font-style: normal; color: var(--quiet); padding-top: 0.4rem }
+.logo { display: block; max-width: 100%; height: auto; margin: 2.8rem auto 3rem }
+
+pre { margin: 0 0 1.2rem; padding: 1rem; overflow-x: auto; background: var(--raised); border-radius: 8px; line-height: 1.5 }
+pre code { overflow-wrap: normal }
+
+table { width: 100%; margin-bottom: 1.4rem; border-collapse: collapse; font-size: 1rem }
+th, td { padding: 0.55rem 1.2rem 0.55rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line) }
+th { color: var(--quiet); font-weight: 600 }
+th, td:first-child, td code { white-space: nowrap; overflow-wrap: normal }
+
+footer { margin-top: 5rem; border-top: 1px solid var(--line); font-size: 0.875rem; line-height: 1.25 }
+footer h2 { margin: 0 0 0.9rem; font-size: 0.875rem; line-height: 1.25; letter-spacing: 0 }
+footer ul { margin: 0; padding: 0; list-style: none }
+footer li { margin-bottom: 0.7rem }
+footer a { color: var(--text) }
+.upper { display: grid; grid-template-columns: 2fr 5fr; gap: 3rem 2.5rem; padding: 3rem 0 2.3rem }
+.links { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 2.5rem }
+.links a { text-decoration: none }
+.links a:hover { text-decoration: underline }
+.brand { justify-self: start }
+.brand svg { display: block; overflow: visible; fill: currentColor }
+.brand .mark { fill: none; stroke: var(--gold); stroke-width: 5.4; stroke-miterlimit: 10; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--gold) 30%, transparent)) }
+footer p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 1rem; margin: 0; padding: 1.2rem 0; border-top: 1px solid var(--line) }
+footer .onclick { color: var(--gold) }
+
+@media (max-width: 62rem) {
+  .upper { grid-template-columns: 1fr }
+}
+
+@media (max-width: 44rem) {
+  h2 { margin-top: 3.4rem }
+  main a { display: inline-block; max-width: 100%; white-space: normal }
+  .links { grid-template-columns: repeat(2, 1fr) }
+  thead { display: none }
+  table, tbody, tr, td { display: block }
+  tr { padding: 0.7rem 0; border-bottom: 1px solid var(--line) }
+  td { padding: 0 0 0.4rem; border: 0 }
+  td, td:first-child, td code { white-space: normal; overflow-wrap: anywhere }
+  td::before { content: attr(data-label); display: block; color: var(--quiet); font-size: 0.875rem }
+}
+
+@media (max-width: 34rem) {
+  .built { flex-wrap: nowrap }
+  .part { padding-right: 0.3rem; font-size: clamp(0.6875rem, 3.35vw, 0.8125rem) }
+  .part b { font-size: 1.25rem; margin-right: -0.3rem }
+  .part i { white-space: nowrap }
+  .links { grid-template-columns: 1fr }
+}

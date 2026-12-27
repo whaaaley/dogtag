@@ -79,7 +79,7 @@
       "name": "operations",
       "place": "holds",
       "languages": ["typescript"],
-      "promise": "A domain's decisions.",
+      "promise": "The decisions about one subject. It loads no edge.",
       "rules": {"typescript": ["no import from edges", "no clock and no random numbers"]},
       "good": ["notes.operations.test.ts"],
       "bad": ["notes.ops.ts"]
