@@ -12,13 +12,13 @@ import (
 func hold(t *testing.T, l *List, path string) {
 	t.Helper()
 	want := plain(l, path)
-	kinds, err := l.Read(path)
+	tags, err := l.Read(path)
 	if right := err == nil; right != (want.right || !want.checked) {
 		t.Fatalf("%s: the grammar says right is %t, and Read says %v", path, want.right, err)
 	}
 	if err == nil {
-		if !slices.Equal(kinds, want.kinds) {
-			t.Fatalf("%s: the grammar reads %q, and Read %q", path, want.kinds, kinds)
+		if !slices.Equal(tags, want.tags) {
+			t.Fatalf("%s: the grammar reads %q, and Read %q", path, want.tags, tags)
 		}
 		return
 	}
@@ -49,21 +49,21 @@ func TestExamples(t *testing.T) {
 		}
 		hold(t, l, path)
 	}
-	for _, kind := range l.Kinds {
-		for _, path := range kind.Good {
+	for _, tag := range l.Tags {
+		for _, path := range tag.Good {
 			try(path, true)
-			if kinds, _ := l.Read(path); !slices.Contains(kinds, kind.Name) {
-				t.Errorf("%s holds the kinds %q, without its own %s", path, kinds, kind.Name)
+			if tags, _ := l.Read(path); !slices.Contains(tags, tag.Name) {
+				t.Errorf("%s holds the tags %q, without its own %s", path, tags, tag.Name)
 			}
 		}
-		for _, path := range kind.Bad {
+		for _, path := range tag.Bad {
 			try(path, false)
 		}
 	}
 	for _, sample := range l.Samples {
 		try(sample.Name, sample.Good)
-		if kinds, err := l.Read(sample.Name); err == nil && !slices.Equal(kinds, sample.Kinds) {
-			t.Errorf("%s: want the kinds %q, got %q", sample.Name, sample.Kinds, kinds)
+		if tags, err := l.Read(sample.Name); err == nil && !slices.Equal(tags, sample.Tags) {
+			t.Errorf("%s: want the tags %q, got %q", sample.Name, sample.Tags, tags)
 		}
 	}
 }
@@ -75,24 +75,24 @@ func TestFailures(t *testing.T) {
 		"read_test_linux_hot.go":     {`"linux" comes before "test"`, "name it read_hot_linux_test.go", "read_hot_linux_test.go"},
 		"notes.router.schema.ts":     {`"router" and "schema" take the same place, and a name has one of them`, "keep the one that fits, or split the file", ""},
 		"notes.test.test.ts":         {`"test" stands there twice`, "name it notes.test.ts", "notes.test.ts"},
-		"retry.utils.ts":             {`"utils" is not a kind`, "name it retryUtils.ts, or say better what it does", "retryUtils.ts"},
-		"retry.utils.test.ts":        {`"utils" is not a kind`, "name it retryUtils.test.ts, or say better what it does", "retryUtils.test.ts"},
-		"date-time.utils.ts":         {`"utils" is not a kind`, "name it date-time-utils.ts, or say better what it does", "date-time-utils.ts"},
-		"notes.Test.ts":              {`"Test" is not a kind`, "name it notes.test.ts, since kinds are lowercase", "notes.test.ts"},
+		"retry.utils.ts":             {`"utils" is not a tag`, "name it retryUtils.ts, or say better what it does", "retryUtils.ts"},
+		"retry.utils.test.ts":        {`"utils" is not a tag`, "name it retryUtils.test.ts, or say better what it does", "retryUtils.test.ts"},
+		"date-time.utils.ts":         {`"utils" is not a tag`, "name it date-time-utils.ts, or say better what it does", "date-time-utils.ts"},
+		"notes.Test.ts":              {`"Test" is not a tag`, "name it notes.test.ts, since tags are lowercase", "notes.test.ts"},
 		"x..$id.ts":                  {`two dots stand with nothing between them`, "take one of them out", ""},
 		"edges/x._test.ts":           {`"test" stands behind "_", and .ts files use "."`, "name it x.test.ts", "edges/x.test.ts"},
 		"edges/x.._test.ts":          {`"test" stands behind "_", and .ts files use "."`, "name it x.test.ts", "edges/x.test.ts"},
 		"..ts":                       {`the name has no word of its own`, "put one before .ts", ""},
 		"notes..ts":                  {`two dots stand with nothing between them`, "name it notes.ts", "notes.ts"},
-		"notes.test.integration.ts":  {`"integration" is a kind only in the name of a test or fixture, and comes before it`, "name it notes.integration.test.ts", "notes.integration.test.ts"},
-		"notes.live.ts":              {`"live" is a kind only in the name of a test or fixture, and comes before it`, "name it notesLive.ts, or say better what it does", "notesLive.ts"},
+		"notes.test.integration.ts":  {`"integration" is a tag only in the name of a test or fixture, and comes before it`, "name it notes.integration.test.ts", "notes.integration.test.ts"},
+		"notes.live.ts":              {`"live" is a tag only in the name of a test or fixture, and comes before it`, "name it notesLive.ts, or say better what it does", "notesLive.ts"},
 		"records.test.go":            {`"test" stands behind ".", and .go files use "_"`, "name it records_test.go", "records_test.go"},
 		"notes_test.ts":              {`"test" stands behind "_", and .ts files use "."`, "name it notes.test.ts", "notes.test.ts"},
 		"records.hot.test.go":        {`"test" stands behind ".", and .go files use "_"`, "name it records_hot_test.go", "records_hot_test.go"},
-		"posts.$id.tsx":              {`"$id" is not a kind`, "take it out of the name, or list the name under [[keep]] in dogtag.toml", ""},
-		"notes.schema.hot.router.ts": {`"hot" comes before "schema"`, "keep one kind of each place, in their order", ""},
+		"posts.$id.tsx":              {`"$id" is not a tag`, "take it out of the name, or list the name under [[keep]] in dogtag.toml", ""},
+		"notes.schema.hot.router.ts": {`"hot" comes before "schema"`, "keep one tag of each place, in their order", ""},
 		"edges/notes.test.db.ts":     {`"db" says what is outside, so it comes right after the name`, "name it notes.db.test.ts", "edges/notes.db.test.ts"},
-		"edges/notes.big.db.ts":      {`"big" is not a kind`, "name it notesBig.db.ts, or say better what it does", "edges/notesBig.db.ts"},
+		"edges/notes.big.db.ts":      {`"big" is not a tag`, "name it notesBig.db.ts, or say better what it does", "edges/notesBig.db.ts"},
 	} {
 		_, err := l.Read(path)
 		var got *Failure
@@ -102,11 +102,11 @@ func TestFailures(t *testing.T) {
 	}
 }
 
-// Every combination of up to three words, each a kind, an ordinary word or nothing between two separators, behind either separator in every language, and of four behind the usual one in the two languages that differ most.
+// Every combination of up to three words, each a tag, an ordinary word or nothing between two separators, behind either separator in every language, and of four behind the usual one in the two languages that differ most.
 func TestEveryCombination(t *testing.T) {
 	words := []string{"cache", ""}
-	for _, kind := range Standard().Kinds {
-		words = append(words, kind.Name)
+	for _, tag := range Standard().Tags {
+		words = append(words, tag.Name)
 	}
 	try := func(folder string, language Language, separators string, most int) {
 		t.Run(fmt.Sprintf("%s%s %d with %s", folder, language.Name, most, separators), func(t *testing.T) {
@@ -136,9 +136,9 @@ func TestEveryCombination(t *testing.T) {
 	}
 }
 
-func TestOwnKindsAndSeparators(t *testing.T) {
+func TestOwnTagsAndSeparators(t *testing.T) {
 	l := Standard()
-	if err := l.Add(Kind{Name: "check", Promise: "Looks for one mistake.", Languages: []string{"typescript"}}); err != nil {
+	if err := l.Add(Tag{Name: "check", Promise: "Looks for one mistake.", Languages: []string{"typescript"}}); err != nil {
 		t.Fatal(err)
 	}
 	if err := l.Separate(".rs", "."); err != nil {
@@ -155,33 +155,33 @@ func TestOwnKindsAndSeparators(t *testing.T) {
 		hold(t, l, path)
 	}
 	if _, err := Standard().Read("loops.check.ts"); err == nil {
-		t.Error("one project's kind reached another list")
+		t.Error("one project's tag reached another list")
 	}
 	if _, err := Standard().Read("read.test.rs"); err == nil {
 		t.Error("one project's separator reached another list")
 	}
 }
 
-func TestRefusedKindsAndSeparators(t *testing.T) {
-	for want, kind := range map[string]Kind{
-		`the kind "test" is already in the standard`:            {Name: "test", Promise: "Tests."},
-		`the kind "check" has no promise`:                       {Name: "check", Promise: "  "},
-		`the kind "Check" must be lowercase letters and digits`: {Name: "Check", Promise: "Checks."},
-		`the kind "" must be lowercase letters and digits`:      {Promise: "Checks."},
-		`the kind "a_b" must be lowercase letters and digits`:   {Name: "a_b", Promise: "Checks."},
-		`the kind "check" names the place "front", which is not one of hot, edge, holds, runs, purpose, build, system, processor, test`: {Name: "check", Promise: "Checks.", Place: "front"},
-		`the kind "check" names the language "java", which is not one of go, rust, c, python, ruby, typescript`:                         {Name: "check", Promise: "Checks.", Languages: []string{"java"}},
+func TestRefusedTagsAndSeparators(t *testing.T) {
+	for want, tag := range map[string]Tag{
+		`the tag "test" is already in the standard`:            {Name: "test", Promise: "Tests."},
+		`the tag "check" has no promise`:                       {Name: "check", Promise: "  "},
+		`the tag "Check" must be lowercase letters and digits`: {Name: "Check", Promise: "Checks."},
+		`the tag "" must be lowercase letters and digits`:      {Promise: "Checks."},
+		`the tag "a_b" must be lowercase letters and digits`:   {Name: "a_b", Promise: "Checks."},
+		`the tag "check" names the place "front", which is not one of hot, edge, holds, runs, purpose, build, system, processor, test`: {Name: "check", Promise: "Checks.", Place: "front"},
+		`the tag "check" names the language "java", which is not one of go, rust, c, python, ruby, typescript`:                         {Name: "check", Promise: "Checks.", Languages: []string{"java"}},
 	} {
-		if err := Standard().Add(kind); err == nil || err.Error() != want {
+		if err := Standard().Add(tag); err == nil || err.Error() != want {
 			t.Errorf("got %v, want %s", err, want)
 		}
 	}
 	l := Standard()
-	if err := errors.Join(l.Add(Kind{Name: "check", Promise: "Checks."})); err != nil {
+	if err := errors.Join(l.Add(Tag{Name: "check", Promise: "Checks."})); err != nil {
 		t.Fatal(err)
 	}
-	if err := l.Add(Kind{Name: "check", Promise: "Checks."}); err == nil || err.Error() != `the kind "check" is listed twice` {
-		t.Errorf("a kind twice: %v", err)
+	if err := l.Add(Tag{Name: "check", Promise: "Checks."}); err == nil || err.Error() != `the tag "check" is listed twice` {
+		t.Errorf("a tag twice: %v", err)
 	}
 	if err := l.Separate(".go", "."); err == nil || err.Error() != `go reads names itself, so .go files keep "_"` {
 		t.Errorf("a fixed separator: %v", err)

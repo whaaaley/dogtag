@@ -21,12 +21,12 @@ type Settings struct {
 
 type file struct {
 	Version    int               `toml:"version"`
-	Kinds      []kind            `toml:"kind"`
+	Tags       []tag             `toml:"tag"`
 	Separators map[string]string `toml:"separators"`
 	Keep       []keep            `toml:"keep"`
 }
 
-type kind struct {
+type tag struct {
 	Name      string   `toml:"name"`
 	Promise   string   `toml:"promise"`
 	Languages []string `toml:"languages"`
@@ -53,14 +53,14 @@ func Read(text []byte) (*Settings, error) {
 	if err := errors.Join(toml.Unmarshal(text, &keys), toml.Unmarshal(text, &f)); err != nil {
 		return nil, err
 	}
-	if err := unknown(keys, "", "version", "kind", "separators", "keep"); err != nil {
+	if err := unknown(keys, "", "version", "tag", "separators", "keep"); err != nil {
 		return nil, err
 	}
 	if f.Version != 1 {
 		return nil, fmt.Errorf("it has version %d, and dogtag reads version 1", f.Version)
 	}
-	for _, table := range tables(keys["kind"]) {
-		if err := unknown(table, "kind.", "name", "promise", "languages", "place"); err != nil {
+	for _, table := range tables(keys["tag"]) {
+		if err := unknown(table, "tag.", "name", "promise", "languages", "place"); err != nil {
 			return nil, err
 		}
 	}
@@ -69,8 +69,8 @@ func Read(text []byte) (*Settings, error) {
 			return nil, err
 		}
 	}
-	for _, k := range f.Kinds {
-		if err := s.list.Add(names.Kind{Name: k.Name, Promise: k.Promise, Languages: k.Languages, Place: k.Place}); err != nil {
+	for _, k := range f.Tags {
+		if err := s.list.Add(names.Tag{Name: k.Name, Promise: k.Promise, Languages: k.Languages, Place: k.Place}); err != nil {
 			return nil, err
 		}
 	}
@@ -93,7 +93,7 @@ func Read(text []byte) (*Settings, error) {
 	return s, nil
 }
 
-// tables gives the tables of an array such as [[kind]].
+// tables gives the tables of an array such as [[tag]].
 func tables(value any) []map[string]any {
 	var found []map[string]any
 	list, _ := value.([]any)

@@ -26,7 +26,7 @@ SYNOPSIS
 
 DESCRIPTION
     Dogtag reads file names, never what is in the files, and checks
-    that the kinds in each one are known and stand in their order.
+    that the tags in each one are known and stand in their order.
     Without arguments it checks every file Git tracks in the current
     folder and below. A file whose ending no listed language has, such
     as a .md file, passes unchecked.
@@ -54,7 +54,7 @@ EXIT STATUS
 
 FILES
     ./dogtag.toml
-        Optional: version = 1, kinds, separators and names to keep.
+        Optional: version = 1, tags, separators and names to keep.
 `
 
 const settingsFile = "dogtag.toml"

@@ -8,11 +8,11 @@ import (
 // verdict is what the grammar in docs/specification.md says of one path.
 type verdict struct {
 	checked, right bool
-	kinds          []string
+	tags           []string
 }
 
 // plain judges a path by the grammar alone, written before the parser and without its shortcuts, so the two can be held against each other.
-// It tries every way to cut the name into a first part and kinds, and asks each condition of the grammar in turn.
+// It tries every way to cut the name into a first part and tags, and asks each condition of the grammar in turn.
 func plain(l *List, path string) verdict {
 	folders := strings.Split(path, "/")
 	name := folders[len(folders)-1]
@@ -40,16 +40,16 @@ func plain(l *List, path string) verdict {
 	parts := strings.Split(stem[start:], separator)
 	parts[0] = stem[:start] + parts[0]
 
-	// counts reports whether the word is a kind when these words follow it.
+	// counts reports whether the word is a tag when these words follow it.
 	counts := func(word string, after []string) bool {
-		for _, kind := range l.Kinds {
-			if kind.Name != word || len(kind.Languages) > 0 && !slices.Contains(kind.Languages, language) {
+		for _, tag := range l.Tags {
+			if tag.Name != word || len(tag.Languages) > 0 && !slices.Contains(tag.Languages, language) {
 				continue
 			}
-			if len(kind.Before) == 0 {
+			if len(tag.Before) == 0 {
 				return true
 			}
-			for _, wanted := range kind.Before {
+			for _, wanted := range tag.Before {
 				if slices.Contains(after, wanted) {
 					return true
 				}
@@ -67,12 +67,12 @@ func plain(l *List, path string) verdict {
 			cut = try
 		}
 	}
-	kinds, before := parts[cut:], parts[:cut]
+	tags, before := parts[cut:], parts[:cut]
 
 	right := separator != "." || strings.Trim(parts[0], ".") != ""
-	for i := range kinds {
+	for i := range tags {
 		for j := range i {
-			right = right && place(l, kinds[j]) < place(l, kinds[i])
+			right = right && place(l, tags[j]) < place(l, tags[i])
 		}
 	}
 	if separator == "." {
@@ -87,16 +87,16 @@ func plain(l *List, path string) verdict {
 		other = "_"
 	}
 	last := strings.Join(before, separator)
-	if at := strings.LastIndex(last, other); at >= 0 && strings.Trim(last[:at], "._") != "" && counts(last[at+1:], kinds) {
+	if at := strings.LastIndex(last, other); at >= 0 && strings.Trim(last[:at], "._") != "" && counts(last[at+1:], tags) {
 		right = false
 	}
-	return verdict{true, right, kinds}
+	return verdict{true, right, tags}
 }
 
 func place(l *List, name string) int {
-	for _, kind := range l.Kinds {
-		if kind.Name == name {
-			return slices.Index(l.Places, kind.Place)
+	for _, tag := range l.Tags {
+		if tag.Name == name {
+			return slices.Index(l.Places, tag.Place)
 		}
 	}
 	return -1

@@ -66,7 +66,7 @@ func TestNamesGiven(t *testing.T) {
 	try(t, 0, "", "", "read_hot_edge.go")
 	try(t, 0, "", "", "README.md", "./src/notes.test.ts")
 	try(t, 1, "", "dogtag: read_edge_hot.go: \"hot\" comes before \"edge\"\nnext: name it read_hot_edge.go\n", "read_edge_hot.go")
-	try(t, 1, "", "dogtag: a/records.test.go: \"test\" stands behind \".\", and .go files use \"_\"\nnext: name it records_test.go\ndogtag: b/retry.utils.ts: \"utils\" is not a kind\nnext: name it retryUtils.ts, or say better what it does\n", "a/records.test.go", "ok.go", "b/retry.utils.ts")
+	try(t, 1, "", "dogtag: a/records.test.go: \"test\" stands behind \".\", and .go files use \"_\"\nnext: name it records_test.go\ndogtag: b/retry.utils.ts: \"utils\" is not a tag\nnext: name it retryUtils.ts, or say better what it does\n", "a/records.test.go", "ok.go", "b/retry.utils.ts")
 	try(t, 1, "", "dogtag: a\ufffd[2J\ufffd_edge_hot.go: \"hot\" comes before \"edge\"\nnext: name it a\ufffd[2J\ufffd_hot_edge.go\n", "a\x1b[2J\n_edge_hot.go")
 	if err := os.Mkdir("src", 0o755); err != nil {
 		t.Fatal(err)
@@ -156,7 +156,7 @@ func TestOutsideARepository(t *testing.T) {
 
 func TestSettings(t *testing.T) {
 	t.Chdir(t.TempDir())
-	write(t, "dogtag.toml", "version = 1\n[[kind]]\nname = \"check\"\npromise = \"Looks for one mistake.\"\n[[keep]]\npath = \"routes/**\"\nwhy = \"The router reads them.\"\n")
+	write(t, "dogtag.toml", "version = 1\n[[tag]]\nname = \"check\"\npromise = \"Looks for one mistake.\"\n[[keep]]\npath = \"routes/**\"\nwhy = \"The router reads them.\"\n")
 	try(t, 0, "", "", "loops.check.ts", "routes/posts.$id.tsx")
 	for path, code := range map[string]int{"routes/posts.$id.tsx": 0, "other/posts.$id.tsx": 1} {
 		whole, err := filepath.Abs(path)

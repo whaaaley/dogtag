@@ -7,11 +7,11 @@ import (
 
 func TestRead(t *testing.T) {
 	s, err := Read([]byte(`version = 1
-[[kind]]
+[[tag]]
 name = "check"
-promise = "Looks for one kind of mistake, and changes nothing."
+promise = "Looks for one sort of mistake, and changes nothing."
 languages = ["typescript"]
-[[kind]]
+[[tag]]
 name = "sample"
 promise = "Shows what a check finds."
 place = "purpose"
@@ -49,19 +49,19 @@ func TestReadNothing(t *testing.T) {
 }
 
 func TestRefusedSettings(t *testing.T) {
-	kind := "version = 1\n[[kind]]\n"
+	tag := "version = 1\n[[tag]]\n"
 	keep := "version = 1\n[[keep]]\n"
 	for text, want := range map[string]string{
-		"# only a comment\n":                           "it has version 0, and dogtag reads version 1",
-		"version = 2\n":                                "it has version 2, and dogtag reads version 1",
-		"version = 1\nkinds = []\n":                    "it has an unknown key: kinds",
-		"Version = 1\n":                                "it has an unknown key: Version",
-		kind + "name = \"a\"\nPromise = \"b\"\n":       "it has an unknown key: kind.Promise",
-		keep + "path = \"a\"\nreason = \"b\"\n":        "it has an unknown key: keep.reason",
-		kind + "name = \"check\"\n":                    `the kind "check" has no promise`,
-		kind + "name = \"hot\"\npromise = \"Runs.\"\n": `the kind "hot" is already in the standard`,
-		keep + "path = \"a.ts\"\n":                     `the name to keep "a.ts" has no why`,
-		keep + "path = \"a.ts\"\nwhy = \" \"\n":        `the name to keep "a.ts" has no why`,
+		"# only a comment\n":                          "it has version 0, and dogtag reads version 1",
+		"version = 2\n":                               "it has version 2, and dogtag reads version 1",
+		"version = 1\ntags = []\n":                    "it has an unknown key: tags",
+		"Version = 1\n":                               "it has an unknown key: Version",
+		tag + "name = \"a\"\nPromise = \"b\"\n":       "it has an unknown key: tag.Promise",
+		keep + "path = \"a\"\nreason = \"b\"\n":       "it has an unknown key: keep.reason",
+		tag + "name = \"check\"\n":                    `the tag "check" has no promise`,
+		tag + "name = \"hot\"\npromise = \"Runs.\"\n": `the tag "hot" is already in the standard`,
+		keep + "path = \"a.ts\"\n":                    `the name to keep "a.ts" has no why`,
+		keep + "path = \"a.ts\"\nwhy = \" \"\n":       `the name to keep "a.ts" has no why`,
 		keep + "path = \"" + strings.Repeat("a*", 3000) + "\"\nwhy = \"Because.\"\n": "a name to keep has a path of 6000 characters, and at most 4096 are read",
 		keep + "why = \"Because.\"\n":                    "a name to keep has no path",
 		"version = 1\n[separators]\n\".java\" = \"_\"\n": `no language in the standard has the ending ".java"`,

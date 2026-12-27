@@ -13,24 +13,24 @@ import (
 type name struct {
 	list                                *List
 	folder, language, separator, ending string
-	front                               string   // all that stands before the kinds
+	front                               string   // all that stands before the tags
 	first                               string   // the word of its own, which opens the front
 	loose                               []string // the rest of the front, where a dot joins the parts
-	kinds                               []string
+	tags                                []string
 }
 
-// Read gives the kinds in the name of the file at path, or a *Failure when the name is wrong.
-// A file whose ending no language has holds no kinds and is never wrong.
+// Read gives the tags in the name of the file at path, or a *Failure when the name is wrong.
+// A file whose ending no language has holds no tags and is never wrong.
 func (l *List) Read(path string) ([]string, error) {
 	n := l.cut(path)
 	p := n.wrong()
 	if p == nil {
-		return n.kinds, nil
+		return n.tags, nil
 	}
 	if better, ok := n.better(); ok {
 		return nil, &Failure{p.reason, "name it " + better[len(n.folder):] + p.after, better}
 	}
-	return nil, &Failure{Reason: p.reason, Next: cmp.Or(p.instead, "keep one kind of each place, in their order")}
+	return nil, &Failure{Reason: p.reason, Next: cmp.Or(p.instead, "keep one tag of each place, in their order")}
 }
 
 func (l *List) cut(path string) name {
@@ -52,11 +52,11 @@ func (l *List) cut(path string) name {
 	}
 	stem := strings.TrimSuffix(base, n.ending)
 	words := n.split(stem)
-	kinds := len(words)
-	for kinds > 1 && n.counts(words[kinds-1], words[kinds:]) {
-		kinds--
+	tags := len(words)
+	for tags > 1 && n.counts(words[tags-1], words[tags:]) {
+		tags--
 	}
-	n.front, n.kinds = strings.Join(words[:kinds], n.separator), words[kinds:]
+	n.front, n.tags = strings.Join(words[:tags], n.separator), words[tags:]
 	n.first, n.loose = n.open(n.front)
 	return n
 }
@@ -78,19 +78,19 @@ func (n name) open(front string) (string, []string) {
 	return words[0], words[1:]
 }
 
-// known reports whether the word is a kind in this language, wherever it stands.
+// known reports whether the word is a tag in this language, wherever it stands.
 func (n name) known(word string) bool {
-	at, listed := n.list.kind(word)
+	at, listed := n.list.tag(word)
 	return listed && (len(at.Languages) == 0 || slices.Contains(at.Languages, n.language))
 }
 
-// counts reports whether the word is a kind when these kinds follow it.
+// counts reports whether the word is a tag when these tags follow it.
 func (n name) counts(word string, after []string) bool {
 	if !n.known(word) {
 		return false
 	}
-	kind, _ := n.list.kind(word)
-	return len(kind.Before) == 0 || slices.ContainsFunc(kind.Before, func(wanted string) bool { return slices.Contains(after, wanted) })
+	tag, _ := n.list.tag(word)
+	return len(tag.Before) == 0 || slices.ContainsFunc(tag.Before, func(wanted string) bool { return slices.Contains(after, wanted) })
 }
 
 // free reports whether a folder of the path names what is outside, so that one word of the name may.
@@ -109,22 +109,22 @@ func (n name) wrong() *problem {
 	if n.separator == "." && strings.Trim(n.first, ".") == "" {
 		return &problem{reason: "the name has no word of its own", instead: "put one before " + n.ending}
 	}
-	if _, word := n.behindOther(n.front, n.kinds); word != "" {
+	if _, word := n.behindOther(n.front, n.tags); word != "" {
 		return &problem{reason: fmt.Sprintf("%q stands behind %q, and %s files use %q", word, other(n.separator), n.ending, n.separator)}
 	}
 	if len(n.loose) > 1 || len(n.loose) == 1 && (!n.free() || n.loose[0] == "") {
 		return n.wrongWord()
 	}
-	for i := range n.kinds[min(1, len(n.kinds)):] {
-		before, kind := n.kinds[i], n.kinds[i+1]
-		was, is := n.list.places[before], n.list.places[kind]
+	for i := range n.tags[min(1, len(n.tags)):] {
+		before, tag := n.tags[i], n.tags[i+1]
+		was, is := n.list.places[before], n.list.places[tag]
 		switch {
-		case before == kind:
-			return &problem{reason: fmt.Sprintf("%q stands there twice", kind)}
+		case before == tag:
+			return &problem{reason: fmt.Sprintf("%q stands there twice", tag)}
 		case was == is:
-			return &problem{reason: fmt.Sprintf("%q and %q take the same place, and a name has one of them", before, kind), instead: "keep the one that fits, or split the file"}
+			return &problem{reason: fmt.Sprintf("%q and %q take the same place, and a name has one of them", before, tag), instead: "keep the one that fits, or split the file"}
 		case was > is:
-			return &problem{reason: fmt.Sprintf("%q comes before %q", kind, before)}
+			return &problem{reason: fmt.Sprintf("%q comes before %q", tag, before)}
 		}
 	}
 	return nil
@@ -138,57 +138,57 @@ func (n name) wrongWord() *problem {
 	unknown := slices.IndexFunc(n.loose, func(word string) bool { return !n.known(word) })
 	if unknown < 0 {
 		word := n.loose[len(n.loose)-1]
-		kind, _ := n.list.kind(word)
+		tag, _ := n.list.tag(word)
 		after := ""
-		if !slices.ContainsFunc(append(n.loose, n.kinds...), func(word string) bool { return slices.Contains(kind.Before, word) }) {
+		if !slices.ContainsFunc(append(n.loose, n.tags...), func(word string) bool { return slices.Contains(tag.Before, word) }) {
 			after = sayBetter
 		}
-		return &problem{reason: fmt.Sprintf("%q is a kind only in the name of a %s, and comes before it", word, strings.Join(kind.Before, " or ")), after: after}
+		return &problem{reason: fmt.Sprintf("%q is a tag only in the name of a %s, and comes before it", word, strings.Join(tag.Before, " or ")), after: after}
 	}
 	word := n.loose[unknown]
 	switch {
 	case n.known(strings.ToLower(word)):
-		return &problem{reason: fmt.Sprintf("%q is not a kind", word), after: ", since kinds are lowercase"}
+		return &problem{reason: fmt.Sprintf("%q is not a tag", word), after: ", since tags are lowercase"}
 	case n.free() && unknown == len(n.loose)-1:
 		return &problem{reason: fmt.Sprintf("%q says what is outside, so it comes right after the name", word)}
 	}
-	return &problem{reason: fmt.Sprintf("%q is not a kind", word), after: sayBetter, instead: "take it out of the name, or list the name under [[keep]] in dogtag.toml"}
+	return &problem{reason: fmt.Sprintf("%q is not a tag", word), after: sayBetter, instead: "take it out of the name, or list the name under [[keep]] in dogtag.toml"}
 }
 
 const sayBetter = ", or say better what it does"
 
 // better gives the path with the nearest name that is right, and false when none follows from this one.
 func (n name) better() (string, bool) {
-	// Kinds behind the other separator come out one by one, from the end.
-	front, kinds := n.front, slices.Clone(n.kinds)
+	// Tags behind the other separator come out one by one, from the end.
+	front, tags := n.front, slices.Clone(n.tags)
 	for {
-		rest, word := n.behindOther(front, kinds)
+		rest, word := n.behindOther(front, tags)
 		if word == "" {
 			break
 		}
-		front, kinds = rest, slices.Insert(kinds, 0, word)
+		front, tags = rest, slices.Insert(tags, 0, word)
 	}
 	first, words := n.open(front)
 	var loose []string
 	for _, word := range words {
 		switch lower := strings.ToLower(word); {
 		case n.known(lower):
-			kinds = append(kinds, lower)
+			tags = append(tags, lower)
 		case word != "":
 			loose = append(loose, word)
 		}
 	}
-	slices.SortStableFunc(kinds, func(a, b string) int { return n.list.places[a] - n.list.places[b] })
-	kinds = slices.Compact(kinds)
+	slices.SortStableFunc(tags, func(a, b string) int { return n.list.places[a] - n.list.places[b] })
+	tags = slices.Compact(tags)
 	outside := ""
 	if n.free() && len(loose) > 0 {
 		outside, loose = n.separator+loose[len(loose)-1], loose[:len(loose)-1]
 	}
-	// A kind that counts only before a test is an ordinary word where there is none.
-	kinds = slices.DeleteFunc(kinds, func(kind string) bool {
-		alone := !n.counts(kind, kinds)
+	// A tag that counts only before a test is an ordinary word where there is none.
+	tags = slices.DeleteFunc(tags, func(tag string) bool {
+		alone := !n.counts(tag, tags)
 		if alone {
-			loose = append(loose, kind)
+			loose = append(loose, tag)
 		}
 		return alone
 	})
@@ -198,12 +198,12 @@ func (n name) better() (string, bool) {
 		}
 		first = join(first, word)
 	}
-	path := n.folder + strings.Join(append([]string{first + outside}, kinds...), n.separator) + n.ending
+	path := n.folder + strings.Join(append([]string{first + outside}, tags...), n.separator) + n.ending
 	return path, n.list.cut(path).wrong() == nil
 }
 
-// behindOther cuts a front at the other separator when a kind stands behind it, as in records.test of records.test.go.
-func (n name) behindOther(front string, after []string) (rest, kind string) {
+// behindOther cuts a front at the other separator when a tag stands behind it, as in records.test of records.test.go.
+func (n name) behindOther(front string, after []string) (rest, tag string) {
 	separator := other(n.separator)
 	at := strings.LastIndex(front, separator)
 	if at < 1 || strings.Trim(front[:at], "._") == "" || !n.counts(front[at+1:], after) {

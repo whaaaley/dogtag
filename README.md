@@ -78,7 +78,7 @@ SYNOPSIS
 
 DESCRIPTION
     Dogtag reads file names, never what is in the files, and checks
-    that the kinds in each one are known and stand in their order.
+    that the tags in each one are known and stand in their order.
     Without arguments it checks every file Git tracks in the current
     folder and below. A file whose ending no listed language has, such
     as a .md file, passes unchecked.
@@ -106,12 +106,12 @@ EXIT STATUS
 
 FILES
     ./dogtag.toml
-        Optional: version = 1, kinds, separators and names to keep.
+        Optional: version = 1, tags, separators and names to keep.
 ```
 
 ## What it does
 
-A name is a word of its own, then its kinds, then the language's ending:
+A name is a word of its own, then its tags, then the language's ending:
 
 | | Go, Rust, C, Python, Ruby | TypeScript, JavaScript, Vue |
 | --- | --- | --- |
@@ -119,16 +119,16 @@ A name is a word of its own, then its kinds, then the language's ending:
 | A test | `match_test.go` | `match.test.ts` |
 | A test against the real thing | `match_integration_test.go` | `match.integration.test.ts` |
 
-The separator follows the language, and the order of the kinds is the same everywhere.
-Some kinds are for every language. Others are for one or a few, such as `router` for TypeScript and `cgo` for Go, and are ordinary words elsewhere.
-[The specification](docs/specification.md) lists every kind with its promise, and [names/standard.json](names/standard.json) holds the same list for programs.
+The separator follows the language, and the order of the tags is the same everywhere.
+Some tags are for every language. Others are for one or a few, such as `router` for TypeScript and `cgo` for Go, and are ordinary words elsewhere.
+[The specification](docs/specification.md) lists every tag with its promise, and [names/standard.json](names/standard.json) holds the same list for programs.
 
 Dogtag refuses:
 
-- **Kinds out of order.** `read_edge_hot.go` becomes `read_hot_edge.go`.
-- **Two kinds of the same place.** `notes.router.schema.ts` holds two things, so it is two files.
-- **A word that is no kind, where a dot joins the parts.** `retry.utils.ts` becomes `retryUtils.ts`, or better a name that says more. Where `_` joins them it also joins ordinary words, so `read_cache.go` passes.
-- **A kind behind another language's separator.** `records.test.go` becomes `records_test.go`.
+- **Tags out of order.** `read_edge_hot.go` becomes `read_hot_edge.go`.
+- **Two tags of the same place.** `notes.router.schema.ts` holds two things, so it is two files.
+- **A word that is no tag, where a dot joins the parts.** `retry.utils.ts` becomes `retryUtils.ts`, or better a name that says more. Where `_` joins them it also joins ordinary words, so `read_cache.go` passes.
+- **A tag behind another language's separator.** `records.test.go` becomes `records_test.go`.
 
 It suggests a name only when that name would pass.
 
@@ -136,7 +136,7 @@ Below a folder called `edges`, `clients`, `consumers`, `scheduled` or `workflows
 
 ### Works well with
 
-Dogtag checks the names, and a rule tool can check the contents, since the kind in a name picks the files its rules are for.
+Dogtag checks the names, and a rule tool can check the contents, since the tag in a name picks the files its rules are for.
 [Canon](https://github.com/whaaaley/canon), by the author of dogtag, does that for text, code patterns and settings.
 This rule keeps three slow things out of the hot Go files whose names end in `_hot` or `_hot_edge`:
 
@@ -164,10 +164,10 @@ The file is optional, and so is every part but `version`:
 ```toml
 version = 1
 
-# A kind of the project's own needs a promise.
-[[kind]]
+# A tag of the project's own needs a promise.
+[[tag]]
 name = "check"
-promise = "Looks for one kind of mistake, and changes nothing."
+promise = "Looks for one sort of mistake, and changes nothing."
 languages = ["typescript"]
 place = "holds"
 
@@ -181,11 +181,11 @@ path = "src/routes/**"
 why = "The router reads the address from the file's name."
 ```
 
-- `languages` are `go`, `rust`, `c`, `python`, `ruby` and `typescript`, which also covers JavaScript and Vue. Without it the kind is for every language.
-- `place` is one of `hot`, `edge`, `holds`, `runs`, `purpose`, `build`, `system`, `processor` and `test`, in that order in a name. Without it the kind says what the file `holds`.
+- `languages` are `go`, `rust`, `c`, `python`, `ruby` and `typescript`, which also covers JavaScript and Vue. Without it the tag is for every language.
+- `place` is one of `hot`, `edge`, `holds`, `runs`, `purpose`, `build`, `system`, `processor` and `test`, in that order in a name. Without it the tag says what the file `holds`.
 - In a `path`, `*` stands for any characters but `/`, and `**` for any characters at all. It is matched against the whole path from the current folder.
 
-Dogtag refuses a file with another version, an unknown key, another separator for Go, a kind without a promise or with a name the standard already has, or a `keep` without its `why`, and exits 2.
+Dogtag refuses a file with another version, an unknown key, another separator for Go, a tag without a promise or with a name the standard already has, or a `keep` without its `why`, and exits 2.
 
 ## Performance
 
@@ -204,7 +204,7 @@ The tools [ls-lint](https://ls-lint.org) and [eslint-plugin-check-file](https://
 
 | | Dogtag | ls-lint | eslint-plugin-check-file |
 | --- | --- | --- | --- |
-| What a name must keep to | one standard, with a project's own kinds added | the rules in `.ls-lint.yml` | the patterns in ESLint's config |
+| What a name must keep to | one standard, with a project's own tags added | the rules in `.ls-lint.yml` | the patterns in ESLint's config |
 | Without a config | checks every listed language | needs its rules | needs its patterns |
 | How the words are written, such as kebab-case | not checked | checked | checked |
 | Folder names | not checked | checked | checked |
@@ -217,7 +217,7 @@ They work side by side.
 ```
 main.go                       entry point
 names/                        the check of one name, which other programs can import
-  standard.json               the list of kinds, places and languages, the one file it all comes from
+  standard.json               the list of tags, places and languages, the one file it all comes from
 src/
   cli/                        the command, its usage page and its exit codes
   settings/                   dogtag.toml
@@ -244,7 +244,7 @@ scripts/
 Run each check from the repository's root:
 
 - `scripts/check lint` checks formatting with `gofmt`, runs `go vet ./...` for Linux, macOS and Windows, checks its own file names, and fails when `results-size.svg` shows a different line count from the tracked files.
-- `scripts/check test` runs `go test ./...`. It tries every combination of up to three kinds with every separator against a second, plain check written from the grammar.
+- `scripts/check test` runs `go test ./...`. It tries every combination of up to three tags with every separator against a second, plain check written from the grammar.
 - `scripts/check cov` runs the tests and prints how much of the code they reach.
 - `scripts/check decisions` runs [canon](https://github.com/whaaaley/canon) on the rules in `.canon/`.
 - `scripts/check github` checks the GitHub page with `gh`: a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
@@ -270,7 +270,7 @@ These were left out on purpose:
 
 ## Common issues
 
-**`"utils" is not a kind`.** It promises nothing about the file. Name what it does, such as `retry.ts`, or add a kind with its promise to `dogtag.toml`.
+**`"utils" is not a tag`.** It promises nothing about the file. Name what it does, such as `retry.ts`, or add a tag with its promise to `dogtag.toml`.
 
 **A framework decides the name,** as in `[...slug].ts` or `posts.$id.tsx`. List the folder as a `[[keep]]` in `dogtag.toml`, with the reason.
 

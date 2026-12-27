@@ -10,7 +10,7 @@
     {"name": "ruby", "separator": "_", "endings": [".rb"], "why": "the Ruby Style Guide names files in snake_case"},
     {"name": "typescript", "separator": ".", "endings": [".d.ts", ".d.mts", ".d.cts", ".ts", ".tsx", ".mts", ".cts", ".vue", ".js", ".jsx", ".mjs", ".cjs"], "why": "test tools find .test.ts and .spec.ts"}
   ],
-  "kinds": [
+  "tags": [
     {
       "name": "hot",
       "place": "hot",
@@ -143,7 +143,7 @@
       "name": "bench",
       "place": "purpose",
       "promise": "Measures. Nothing that ships loads it.",
-      "rules": {"every": ["no file without this kind loads it"], "go": ["test comes last, so that go test -bench finds it and no program holds it"]},
+      "rules": {"every": ["no file without this tag loads it"], "go": ["test comes last, so that go test -bench finds it and no program holds it"]},
       "good": ["read_hot_bench_test.go", "tick.hot.bench.ts"],
       "bad": ["read_bench_hot_test.go"]
     },
@@ -151,7 +151,7 @@
       "name": "demo",
       "place": "purpose",
       "promise": "Shows one thing. Nothing that ships loads it.",
-      "rules": {"every": ["no file without this kind loads it"]},
+      "rules": {"every": ["no file without this tag loads it"]},
       "good": ["walk_demo.c", "dialog.demo.tsx"],
       "bad": ["walk_demo_edge.c"]
     },
@@ -259,26 +259,26 @@
     }
   ],
   "samples": [
-    {"name": "is_live.go", "kinds": [], "good": true, "why": "live is a kind only before test"},
-    {"name": "walk_unix_test.go", "kinds": ["unix", "test"], "good": true, "why": "a system comes right before test"},
-    {"name": "read_cache.go", "kinds": [], "good": true, "why": "an unknown word is part of the name where _ joins words"},
-    {"name": "read_hot_cache.go", "kinds": [], "good": true, "why": "reading from the end stops at cache, so hot is part of the name"},
-    {"name": "read_hot_edge_integration_unix_test.go", "kinds": ["hot", "edge", "integration", "unix", "test"], "good": true, "why": "a test of a hot edge on Unix, against the real thing"},
-    {"name": "notes.cache.ts", "kinds": [], "good": false, "why": "in TypeScript an unknown word between dots is an error"},
-    {"name": "retry.utils.ts", "kinds": [], "good": false, "why": "utils promises nothing: retry.ts"},
-    {"name": "notes.db.ts", "kinds": [], "good": false, "why": "allowed only in a folder that names the outside thing, such as edges"},
-    {"name": "src/edges/notes.db.ts", "kinds": [], "good": true, "why": "db names the outside thing"},
-    {"name": "src/edges/notes.db.integration.test.ts", "kinds": ["integration", "test"], "good": true, "why": "tests keep the usual order there"},
-    {"name": "routes.rs", "kinds": [], "good": true, "why": "a web kind counts only in TypeScript"},
-    {"name": "test_notes.py", "kinds": [], "good": true, "why": "read from the end it has no kind, so write notes_test.py, which pytest finds too"},
-    {"name": "hot.go", "kinds": [], "good": true, "why": "a name starts with a word of its own, so a kind alone is that word"},
-    {"name": "app.d.ts", "kinds": [], "good": true, "why": "d.ts is an ending of TypeScript's own"},
-    {"name": "watch_integration_linux_test.go", "kinds": ["integration", "linux", "test"], "good": true, "why": "Go reads a system only right before test, so integration comes first"},
-    {"name": "watch_linux_integration_test.go", "kinds": [], "good": false, "why": "Go no longer sees that this is for Linux only"},
-    {"name": "router.test.rs", "kinds": [], "good": false, "why": "a kind behind the separator of another language: router_test.rs"},
-    {"name": "records.test.go", "kinds": [], "good": false, "why": "a kind behind the separator of another language: records_test.go"},
-    {"name": "notes_test.ts", "kinds": [], "good": false, "why": "a kind behind the separator of another language: notes.test.ts"},
-    {"name": "read_hot_bench_test.go", "kinds": ["hot", "bench", "test"], "good": true, "why": "Go runs a benchmark only from a file that ends in _test.go"},
-    {"name": "read_fixture_test.go", "kinds": ["fixture", "test"], "good": true, "why": "Go loads a file only in tests when test comes last"}
+    {"name": "is_live.go", "tags": [], "good": true, "why": "live is a tag only before test"},
+    {"name": "walk_unix_test.go", "tags": ["unix", "test"], "good": true, "why": "a system comes right before test"},
+    {"name": "read_cache.go", "tags": [], "good": true, "why": "an unknown word is part of the name where _ joins words"},
+    {"name": "read_hot_cache.go", "tags": [], "good": true, "why": "reading from the end stops at cache, so hot is part of the name"},
+    {"name": "read_hot_edge_integration_unix_test.go", "tags": ["hot", "edge", "integration", "unix", "test"], "good": true, "why": "a test of a hot edge on Unix, against the real thing"},
+    {"name": "notes.cache.ts", "tags": [], "good": false, "why": "in TypeScript an unknown word between dots is an error"},
+    {"name": "retry.utils.ts", "tags": [], "good": false, "why": "utils promises nothing: retry.ts"},
+    {"name": "notes.db.ts", "tags": [], "good": false, "why": "allowed only in a folder that names the outside thing, such as edges"},
+    {"name": "src/edges/notes.db.ts", "tags": [], "good": true, "why": "db names the outside thing"},
+    {"name": "src/edges/notes.db.integration.test.ts", "tags": ["integration", "test"], "good": true, "why": "tests keep the usual order there"},
+    {"name": "routes.rs", "tags": [], "good": true, "why": "a web tag counts only in TypeScript"},
+    {"name": "test_notes.py", "tags": [], "good": true, "why": "read from the end it has no tag, so write notes_test.py, which pytest finds too"},
+    {"name": "hot.go", "tags": [], "good": true, "why": "a name starts with a word of its own, so a tag alone is that word"},
+    {"name": "app.d.ts", "tags": [], "good": true, "why": "d.ts is an ending of TypeScript's own"},
+    {"name": "watch_integration_linux_test.go", "tags": ["integration", "linux", "test"], "good": true, "why": "Go reads a system only right before test, so integration comes first"},
+    {"name": "watch_linux_integration_test.go", "tags": [], "good": false, "why": "Go no longer sees that this is for Linux only"},
+    {"name": "router.test.rs", "tags": [], "good": false, "why": "a tag behind the separator of another language: router_test.rs"},
+    {"name": "records.test.go", "tags": [], "good": false, "why": "a tag behind the separator of another language: records_test.go"},
+    {"name": "notes_test.ts", "tags": [], "good": false, "why": "a tag behind the separator of another language: notes.test.ts"},
+    {"name": "read_hot_bench_test.go", "tags": ["hot", "bench", "test"], "good": true, "why": "Go runs a benchmark only from a file that ends in _test.go"},
+    {"name": "read_fixture_test.go", "tags": ["fixture", "test"], "good": true, "why": "Go loads a file only in tests when test comes last"}
   ]
 }

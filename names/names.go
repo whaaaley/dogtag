@@ -19,9 +19,9 @@ type List struct {
 	Places    []string   `json:"places"`
 	Free      []string   `json:"free"`
 	Languages []Language `json:"languages"`
-	Kinds     []Kind     `json:"kinds"`
+	Tags      []Tag      `json:"tags"`
 	Samples   []Sample   `json:"samples"`
-	// separators holds what a project sets for an ending, and places where each kind stands in Places.
+	// separators holds what a project sets for an ending, and places where each tag stands in Places.
 	separators map[string]string
 	places     map[string]int
 }
@@ -34,8 +34,8 @@ type Language struct {
 	Endings []string `json:"endings"`
 }
 
-// Kind is a word that promises something. Without Languages it is for every language, and with Before it counts only when one of those follows it in the name.
-type Kind struct {
+// Tag is a word that promises something. Without Languages it is for every language, and with Before it counts only when one of those follows it in the name.
+type Tag struct {
 	Name      string   `json:"name"`
 	Place     string   `json:"place"`
 	Promise   string   `json:"promise"`
@@ -47,9 +47,9 @@ type Kind struct {
 }
 
 type Sample struct {
-	Name  string   `json:"name"`
-	Kinds []string `json:"kinds"`
-	Good  bool     `json:"good"`
+	Name string   `json:"name"`
+	Tags []string `json:"tags"`
+	Good bool     `json:"good"`
 }
 
 // Failure is a name that breaks a rule, and what to do about it. Name is the whole path with the right name, or empty when no name follows from this one.
@@ -63,42 +63,42 @@ func Standard() *List {
 	if err := json.Unmarshal(standard, l); err != nil {
 		panic(err) // the file is built in, and the tests read it
 	}
-	for _, kind := range l.Kinds {
-		l.places[kind.Name] = slices.Index(l.Places, kind.Place)
+	for _, tag := range l.Tags {
+		l.places[tag.Name] = slices.Index(l.Places, tag.Place)
 	}
 	return l
 }
 
 var word = regexp.MustCompile(`^[a-z][a-z0-9]*$`)
 
-// Add adds a project's own kind.
-func (l *List) Add(kind Kind) error {
-	kind.Place = cmp.Or(kind.Place, "holds")
+// Add adds a project's own tag.
+func (l *List) Add(tag Tag) error {
+	tag.Place = cmp.Or(tag.Place, "holds")
 	var languages []string
 	for _, language := range l.Languages {
 		languages = append(languages, language.Name)
 	}
-	at := slices.IndexFunc(l.Kinds, func(k Kind) bool { return k.Name == kind.Name })
+	at := slices.IndexFunc(l.Tags, func(k Tag) bool { return k.Name == tag.Name })
 	switch {
-	case !word.MatchString(kind.Name):
-		return fmt.Errorf("the kind %q must be lowercase letters and digits", kind.Name)
-	case at >= 0 && l.Kinds[at].own:
-		return fmt.Errorf("the kind %q is listed twice", kind.Name)
+	case !word.MatchString(tag.Name):
+		return fmt.Errorf("the tag %q must be lowercase letters and digits", tag.Name)
+	case at >= 0 && l.Tags[at].own:
+		return fmt.Errorf("the tag %q is listed twice", tag.Name)
 	case at >= 0:
-		return fmt.Errorf("the kind %q is already in the standard", kind.Name)
-	case strings.TrimSpace(kind.Promise) == "":
-		return fmt.Errorf("the kind %q has no promise", kind.Name)
-	case !slices.Contains(l.Places, kind.Place):
-		return fmt.Errorf("the kind %q names the place %q, which is not one of %s", kind.Name, kind.Place, strings.Join(l.Places, ", "))
+		return fmt.Errorf("the tag %q is already in the standard", tag.Name)
+	case strings.TrimSpace(tag.Promise) == "":
+		return fmt.Errorf("the tag %q has no promise", tag.Name)
+	case !slices.Contains(l.Places, tag.Place):
+		return fmt.Errorf("the tag %q names the place %q, which is not one of %s", tag.Name, tag.Place, strings.Join(l.Places, ", "))
 	}
-	for _, language := range kind.Languages {
+	for _, language := range tag.Languages {
 		if !slices.Contains(languages, language) {
-			return fmt.Errorf("the kind %q names the language %q, which is not one of %s", kind.Name, language, strings.Join(languages, ", "))
+			return fmt.Errorf("the tag %q names the language %q, which is not one of %s", tag.Name, language, strings.Join(languages, ", "))
 		}
 	}
-	kind.own = true
-	l.Kinds = append(l.Kinds, kind)
-	l.places[kind.Name] = slices.Index(l.Places, kind.Place)
+	tag.own = true
+	l.Tags = append(l.Tags, tag)
+	l.places[tag.Name] = slices.Index(l.Places, tag.Place)
 	return nil
 }
 
@@ -118,10 +118,10 @@ func (l *List) Separate(ending, separator string) error {
 	return nil
 }
 
-func (l *List) kind(name string) (Kind, bool) {
-	at := slices.IndexFunc(l.Kinds, func(kind Kind) bool { return kind.Name == name })
+func (l *List) tag(name string) (Tag, bool) {
+	at := slices.IndexFunc(l.Tags, func(tag Tag) bool { return tag.Name == name })
 	if at < 0 {
-		return Kind{}, false
+		return Tag{}, false
 	}
-	return l.Kinds[at], true
+	return l.Tags[at], true
 }

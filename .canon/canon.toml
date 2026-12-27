@@ -42,5 +42,5 @@ claims = [
   { op = "not contains", value = "\"net/http\"" },
 ]
 why = """
-Dogtag keeps the promise it checks: a file without a kind reaches nothing outside, and what reads files or starts Git is named edge.
+Dogtag keeps the promise it checks: a file without a tag reaches nothing outside, and what reads files or starts Git is named edge.
 """
