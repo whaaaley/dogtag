@@ -13,6 +13,8 @@ Give a tag only when the file keeps its promise: `hot` wastes nothing, `edge` re
 A test that uses files, a database or a program is `integration` before `test`
 A name without a tag promises plain logic that reaches nothing outside
 
+Put a file only where [the list of folders](docs/specification.md#folders) lets it lie: no loose file in `services`, `cmd`, `tools` or `domains`, no code in `docs` or `assets`, and `edges` or `core` only inside `src` or `lib`
+
 Never use `utils`, `helpers` or `misc`: say what the file does
 
 Read a name before opening the file, and hold the tag's promise when you change what is in it

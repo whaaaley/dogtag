@@ -198,11 +198,24 @@ func FuzzCheck(f *testing.F) {
 	for _, sample := range Standard().Samples {
 		f.Add(sample.Name)
 	}
-	for _, path := range []string{"", "/", ".ts", ".d.ts", "..ts", "_.go", "_test.ts", "._test.ts", "._test.go", "__test.go", ".test.ts", ".eslintrc.js", "a/.go", "[...slug].ts", "edges/a..ts", "a_\xff_test.go", "edges/.a.b.test.ts", "README.md", "a.TEST.ts", "x._test.ts", "x_.test.go"} {
+	for _, path := range []string{"", "/", ".ts", ".d.ts", "..ts", "_.go", "_test.ts", "._test.ts", "._test.go", "__test.go", ".test.ts", ".eslintrc.js", "a/.go", "[...slug].ts", "edges/a..ts", "a_\xff_test.go", "edges/.a.b.test.ts", "README.md", "a.TEST.ts", "x._test.ts", "x_.test.go", "services/edges/a.db.ts", "src/domains/tools/a/b.ts", ".a/../docs/b.ts", "src//lib/core/b.ts", "C:/docs/b.ts", "C:/../docs/b.ts"} {
 		f.Add(path)
 	}
 	l := Standard()
-	f.Fuzz(func(t *testing.T, path string) { hold(t, l, path) })
+	f.Fuzz(func(t *testing.T, path string) {
+		hold(t, l, path)
+		holdPlace(t, l, path)
+	})
+}
+
+func BenchmarkPlace(b *testing.B) {
+	l := Standard()
+	b.ReportAllocs()
+	for b.Loop() {
+		if err := l.Place("services/api/src/domains/notes/edges/notes.db.ts"); err != nil {
+			b.Fatal(err)
+		}
+	}
 }
 
 func BenchmarkRead(b *testing.B) {

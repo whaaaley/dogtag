@@ -20,10 +20,13 @@ type List struct {
 	Free      []string   `json:"free"`
 	Languages []Language `json:"languages"`
 	Tags      []Tag      `json:"tags"`
+	Folders   []Folder   `json:"folders"`
 	Samples   []Sample   `json:"samples"`
-	// separators holds what a project sets for an ending, and places where each tag stands in Places.
+	Paths     []Path     `json:"paths"`
+	// separators holds what a project sets for an ending, places where each tag stands in Places, and folders where each folder stands in Folders.
 	separators map[string]string
 	places     map[string]int
+	folders    map[string]int
 }
 
 type Language struct {
@@ -52,19 +55,29 @@ type Sample struct {
 	Good bool     `json:"good"`
 }
 
-// Failure is a name that breaks a rule, and what to do about it. Name is the whole path with the right name, or empty when no name follows from this one.
+// Path is a sample of what the folders of a file may be.
+type Path struct {
+	Path string `json:"path"`
+	Good bool   `json:"good"`
+	Why  string `json:"why"`
+}
+
+// Failure is a name that breaks a rule, and what to do about it. Name is the whole path with the file's name put right and its folders as they were, or empty when no name follows from this one.
 type Failure struct{ Reason, Next, Name string }
 
 func (f *Failure) Error() string { return f.Reason }
 
 // Standard gives a list of its own to each caller.
 func Standard() *List {
-	l := &List{separators: map[string]string{}, places: map[string]int{}}
+	l := &List{separators: map[string]string{}, places: map[string]int{}, folders: map[string]int{}}
 	if err := json.Unmarshal(standard, l); err != nil {
 		panic(err) // the file is built in, and the tests read it
 	}
 	for _, tag := range l.Tags {
 		l.places[tag.Name] = slices.Index(l.Places, tag.Place)
+	}
+	for i, folder := range l.Folders {
+		l.folders[folder.Name] = i
 	}
 	return l
 }

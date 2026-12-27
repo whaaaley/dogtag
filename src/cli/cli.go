@@ -4,13 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"path"
 	"path/filepath"
 	"slices"
 	"strings"
 	"unicode"
 
-	"github.com/whaaaley/dogtag/names"
 	"github.com/whaaaley/dogtag/src/coverage"
 	"github.com/whaaaley/dogtag/src/settings"
 )
@@ -28,7 +26,8 @@ SYNOPSIS
 
 DESCRIPTION
     Dogtag reads file names, never what is in the files, and checks
-    that the tags in each one are known and stand in their order.
+    that the tags in each one are known and stand in their order, and
+    that folders the standard names stand where it says.
     Without arguments it checks every file Git tracks in the current
     folder and below. A file whose ending no listed language has, such
     as a .md file, passes unchecked.
@@ -60,7 +59,8 @@ OPTIONS
 EXIT STATUS
     0    every name passes and nothing is printed, or the page,
          version or coverage asked for was printed
-    1    a name breaks a rule, each one named on stderr
+    1    a file's name or folder breaks a rule, each one named on
+         stderr
     2    dogtag could not check, for the reason on stderr
 
 FILES
@@ -78,7 +78,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	}
 	var paths []string
 	var err error
-	covering := false
+	covering, given := false, false
 	switch {
 	case len(args) == 1 && (args[0] == "help" || args[0] == "--help"):
 		fmt.Fprint(stdout, page)
@@ -100,14 +100,27 @@ func Run(args []string, stdout, stderr io.Writer) int {
 			if isFolder(arg) {
 				return stop(arg+" is a folder", "run dogtag inside it to check all its files, or name the files")
 			}
-			paths = append(paths, path.Clean(filepath.ToSlash(fromHere(arg))))
 		}
+		paths, given = slices.Clone(args), true
 	}
 	if errors.Is(err, errNoGit) {
 		return stop(err.Error(), "install Git, or name the files to check")
 	}
 	if err != nil {
 		return stop(err.Error(), "run dogtag in a Git repository, or name the files to check")
+	}
+	at, err := whereabouts()
+	if err != nil {
+		return stop(err.Error(), "make the current folder and those above it readable, then run dogtag again")
+	}
+	if given {
+		for i, name := range paths {
+			short, err := at.fromHere(name)
+			if err != nil {
+				return stop(err.Error(), "name files in folders that can be read")
+			}
+			paths[i] = filepath.ToSlash(filepath.Clean(short))
+		}
 	}
 	text, err := readSettings(settingsFile)
 	if err != nil {
@@ -117,6 +130,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return stop(settingsFile+": "+err.Error(), "fix "+settingsFile+", then run dogtag again")
 	}
+	rules.Below = at.below
 	if covering {
 		if err := printCoverage(stdout, coverage.Of(paths, rules), len(args) == 2); err != nil {
 			return stop("coverage: "+err.Error(), "mend what the line above names, then run dogtag cov again")
@@ -125,8 +139,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	}
 	code := 0
 	for _, path := range paths {
-		var failure *names.Failure
-		if errors.As(rules.Check(path), &failure) {
+		for _, failure := range rules.Check(path) {
 			say(path+": "+failure.Reason, failure.Next)
 			code = 1
 		}

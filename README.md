@@ -12,7 +12,7 @@ Conventional Files is for file names what [Conventional Commits](https://www.con
 A name such as `read_hot.go` or `notes.router.test.ts` says what the file is and what it promises, before anyone opens it.
 
 Dogtag is a simple file tree validator for it.
-It refuses a name that breaks the [specification](docs/specification.md), and says how to write it.
+It refuses a name or folder that breaks the [specification](docs/specification.md), and says what to do.
 It reads names, never what is in a file: to hold the contents to what the name says, use [canon](https://github.com/whaaaley/canon) with it.
 
 ## Quick start
@@ -79,7 +79,8 @@ SYNOPSIS
 
 DESCRIPTION
     Dogtag reads file names, never what is in the files, and checks
-    that the tags in each one are known and stand in their order.
+    that the tags in each one are known and stand in their order, and
+    that folders the standard names stand where it says.
     Without arguments it checks every file Git tracks in the current
     folder and below. A file whose ending no listed language has, such
     as a .md file, passes unchecked.
@@ -111,7 +112,8 @@ OPTIONS
 EXIT STATUS
     0    every name passes and nothing is printed, or the page,
          version or coverage asked for was printed
-    1    a name breaks a rule, each one named on stderr
+    1    a file's name or folder breaks a rule, each one named on
+         stderr
     2    dogtag could not check, for the reason on stderr
 
 FILES
@@ -143,6 +145,31 @@ Dogtag refuses:
 It suggests a name only when that name would pass.
 
 Below a folder called `edges`, `clients`, `consumers`, `scheduled` or `workflows`, one word after the name may say what is outside, such as `src/edges/notes.db.ts`.
+A folder that only bears such a name, as a service called edges in `services/edges` does, or one below a folder that begins with a dot, doesn't count there.
+
+### Folders
+
+A folder may have any name.
+The specification lists a few names, such as `services`, `docs` and `edges`, and says for each what it is for and where it stands.
+For a file with a listed ending, dogtag refuses:
+
+- **A listed folder in the wrong place.** `src/scripts/release.ts`, since `scripts` stands outside `src`, and `core/runtime.ts`, since `core` stands inside `src` or `lib`.
+- **A loose file where each thing has a folder.** `services/worker.ts` belongs into a folder of its own, such as `services/worker/worker.ts`.
+- **Code among texts and pictures.** `docs/build.ts` and `assets/draw.ts`.
+
+```sh
+dogtag docs/read_edge_hot.go
+# dogtag: docs/read_edge_hot.go: "hot" comes before "edge"
+# next: name it read_hot_edge.go
+# dogtag: docs/read_edge_hot.go: "docs" holds no code
+# next: move the file out of it, or list it under [[keep]] in dogtag.toml
+```
+
+- A file with a wrong name in a wrong folder gets both lines. Of its folders, dogtag names the first fault from the root on.
+- Folders are read from the repository's root, also when dogtag runs in a folder below it. Outside a repository they are read from the current folder, and a path that leads above that start has no folders to judge.
+- A path is read as it is written: dogtag doesn't look where a link inside the repository leads, and `..` takes back the folder written before it.
+- A folder directly inside `services`, `crates`, `cmd`, `packages`, `third_party`, `tools` or `domains` has a name of its own, so `services/docs/config.ts` passes.
+- Nothing below a folder that begins with a dot, such as `.github`, is held to these rules.
 
 ### Coverage
 
@@ -162,7 +189,7 @@ Not counted: 96 files whose ending no listed language has
 
 - It looks at every file Git tracks in the current folder and below, so run it at the project's root.
 - The percent is of the files whose ending a listed language has. The others, such as a `.md` file, are only named as a number.
-- **A name follows** when dogtag finds no fault in it. A name that `dogtag.toml` keeps despite its fault doesn't, so keeping one never raises the share.
+- **A name follows** when dogtag finds no fault in it or in the folders above it. A name that `dogtag.toml` keeps despite its fault doesn't, so keeping one never raises the share.
 - **It carries a tag** when one of the standard's or the project's own tags stands in the file's own name. A free word below `edges` is no tag.
 - Whether a file needs a tag depends on what is in it, which dogtag never reads.
 - Percents are rounded down, so 100% means every name.
@@ -200,7 +227,7 @@ place = "holds"
 [separators]
 ".rs" = "."
 
-# A name that something else decides stays as it is, with the reason.
+# What something else decides stays as it is, with the reason.
 [[keep]]
 path = "src/routes/**"
 why = "The router reads the address from the file's name."
@@ -290,7 +317,7 @@ The tools [ls-lint](https://ls-lint.org) and [eslint-plugin-check-file](https://
 | What a name must keep to | one standard, with a project's own tags added | the rules in `.ls-lint.yml` | the patterns in ESLint's config |
 | Without a config | checks every listed language | needs its rules | needs its patterns |
 | How the words are written, such as kebab-case | not checked | checked | checked |
-| Folder names | not checked | checked | checked |
+| Folder names | where a listed one stands, and what lies in it | checked | checked |
 
 Choose one of those two to hold how words are written, and dogtag to hold what they mean.
 They work side by side.
@@ -300,7 +327,7 @@ They work side by side.
 ```
 main.go                       entry point
 names/                        the check of one name, which other programs can import
-  standard.json               the list of tags, places and languages, the one file it all comes from
+  standard.json               the list of tags, places, languages and folders, the one file it all comes from
 src/
   cli/                        the command, its usage page and its exit codes
   settings/                   dogtag.toml
@@ -364,6 +391,8 @@ These were left out on purpose:
 ## Common issues
 
 **`"utils" is not a tag`.** It promises nothing about the file. Name what it does, such as `retry.ts`, or add a tag with its promise to `dogtag.toml`.
+
+**A folder means something else here,** as `tools` with loose files in it. Rename the folder, or list its files as a `[[keep]]` in `dogtag.toml`, with the reason: `path = "tools/*"` for the loose ones, or `path = "tools/**"` for all below it. Dogtag then refuses neither the name nor the folders of such a file, and `dogtag cov` still counts it as kept when one of them is wrong.
 
 **A framework decides the name,** as in `[...slug].ts` or `posts.$id.tsx`. List the folder as a `[[keep]]` in `dogtag.toml`, with the reason.
 

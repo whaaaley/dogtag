@@ -153,6 +153,150 @@ Not counted: 2 files whose ending no listed language has
 	try(t, 2, "", "dogtag: dogtag.toml: it has version 2, and dogtag reads version 1\nnext: fix dogtag.toml, then run dogtag again\n", "cov")
 }
 
+func TestFolders(t *testing.T) {
+	repository(t)
+	write(t, "docs/read_edge_hot.go", "")
+	write(t, "docs/usage.md", "")
+	write(t, "services/worker.ts", "")
+	write(t, "src/edges/notes.db.ts", "")
+	write(t, "src/scripts/run.ts", "")
+	gitDo(t, "add", ".")
+	docs := "dogtag: docs/read_edge_hot.go: \"hot\" comes before \"edge\"\nnext: name it read_hot_edge.go\ndogtag: docs/read_edge_hot.go: \"docs\" holds no code\nnext: move the file out of it, or list it under [[keep]] in dogtag.toml\n"
+	loose := "dogtag: services/worker.ts: the file lies loose in \"services\", which has a folder for each thing\nnext: move it into a folder of its own there\n"
+	inside := "scripts/run.ts: the folder \"scripts\" stands inside src\nnext: move it out of src, or give it another name\n"
+	try(t, 1, "", docs+loose+"dogtag: src/"+inside)
+	try(t, 1, "", docs+loose+"dogtag: src/"+inside, "--staged")
+	try(t, 0, `{"names":4,"follow":1,"tagged":0,"kept":0,"wrong":3,"other":1,"folders":[{"path":"docs","names":1,"wrong":1},{"path":"services","names":1,"wrong":1},{"path":"src/scripts","names":1,"wrong":1}]}`+"\n", "", "cov", "--json")
+	whole, err := filepath.Abs("services/worker.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir("src")
+	try(t, 1, "", "dogtag: "+inside)
+	try(t, 1, "", "dogtag: "+inside, "--staged")
+	try(t, 1, "", strings.Replace(loose, "services/worker.ts", "../services/worker.ts", 1), "edges/new.db.ts", whole)
+	t.Chdir("edges")
+	try(t, 0, "", "")
+}
+
+// Git looks where a folder really is, however the shell came there.
+func TestFoldersThroughALink(t *testing.T) {
+	repository(t)
+	write(t, "src/edges/notes.db.ts", "")
+	write(t, "src/scripts/run.ts", "")
+	gitDo(t, "add", ".")
+	link := filepath.Join(t.TempDir(), "link")
+	here, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The temporary folder may lie behind a link itself, as on macOS.
+	really, err := filepath.EvalSymlinks(here)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := filepath.Join(really, "src")
+	if err := os.Symlink(src, link); err != nil {
+		t.Skip("no links here:", err)
+	}
+	t.Chdir(link)
+	refused := "dogtag: scripts/run.ts: the folder \"scripts\" stands inside src\nnext: move it out of src, or give it another name\n"
+	try(t, 1, "", refused)
+	try(t, 1, "", refused, filepath.Join(link, "scripts/run.ts"))
+	try(t, 1, "", refused, filepath.Join(src, "scripts/run.ts"))
+	t.Chdir("edges")
+	try(t, 0, "", "")
+	try(t, 0, "", "", "notes.db.ts")
+
+	// Through a link to the project itself, a whole path may name it either way.
+	link = filepath.Join(t.TempDir(), "project")
+	root := filepath.Dir(src)
+	if err := os.Symlink(root, link); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(filepath.Join(link, "src"))
+	refused = "dogtag: ../docs/build.ts: \"docs\" holds no code\nnext: move the file out of it, or list it under [[keep]] in dogtag.toml\n"
+	try(t, 1, "", refused, filepath.Join(link, "docs/build.ts"))
+	try(t, 1, "", refused, filepath.Join(root, "docs/build.ts"))
+	// So does another link, which the shell didn't come by.
+	other := filepath.Join(t.TempDir(), "other")
+	if err := os.Symlink(root, other); err != nil {
+		t.Fatal(err)
+	}
+	try(t, 1, "", refused, filepath.Join(other, "docs/build.ts"))
+	try(t, 0, "", "", filepath.Join(other, "src/edges/notes.db.ts"))
+
+	// A link that bears the folder's own name says nothing of what lies beside it.
+	link = filepath.Join(t.TempDir(), "src")
+	if err := os.Symlink(src, link); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(link)
+	try(t, 0, "", "", filepath.Join(filepath.Dir(link), "docs/build.ts"))
+	try(t, 1, "", refused, filepath.Join(root, "docs/build.ts"))
+}
+
+// A path below the project is read as it is written, whole or short, and from any folder.
+func TestLinkInsideTheProjectKeepsItsName(t *testing.T) {
+	repository(t)
+	write(t, "docs/usage.md", "")
+	write(t, "src/read.ts", "")
+	if err := os.Symlink("docs", "text"); err != nil {
+		t.Skip("no links here:", err)
+	}
+	root, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	alias := filepath.Join(t.TempDir(), "alias")
+	if err := os.Symlink(root, alias); err != nil {
+		t.Fatal(err)
+	}
+	for _, from := range []string{root, alias} {
+		for _, by := range []string{root, alias} {
+			t.Chdir(from)
+			try(t, 0, "", "", "text/build.ts", filepath.Join(by, "text/build.ts"))
+			t.Chdir(filepath.Join(from, "src"))
+			try(t, 0, "", "", "../text/build.ts", filepath.Join(by, "text/build.ts"))
+		}
+	}
+	// In the link itself Git says the folder is docs, and so it is for a short name. The whole path has its one answer there too.
+	t.Chdir(filepath.Join(root, "text"))
+	try(t, 1, "", "dogtag: build.ts: \"docs\" holds no code\nnext: move the file out of it, or list it under [[keep]] in dogtag.toml\n", "build.ts")
+	for _, by := range []string{root, alias} {
+		try(t, 0, "", "", filepath.Join(by, "text/build.ts"))
+	}
+}
+
+// Git passes over an empty .git, so what lies above the current folder is no project.
+func TestEmptyGitFolderIsNoProject(t *testing.T) {
+	alone(t)
+	t.Chdir(t.TempDir())
+	write(t, "src/read.ts", "")
+	if err := os.Mkdir(".git", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir("src")
+	try(t, 0, "", "", "scripts/run.ts")
+	t.Chdir("..")
+	gitDo(t, "init", "-q")
+	t.Chdir("src")
+	try(t, 1, "", "dogtag: scripts/run.ts: the folder \"scripts\" stands inside src\nnext: move it out of src, or give it another name\n", "scripts/run.ts")
+}
+
+// A .git that can't be looked at leaves open where the project begins.
+func TestRootThatCannotBeRead(t *testing.T) {
+	alone(t)
+	t.Chdir(t.TempDir())
+	if err := os.Symlink(".git", ".git"); err != nil {
+		t.Skip("no links here:", err)
+	}
+	var out, bad bytes.Buffer
+	if code := Run([]string{"src/read.go"}, &out, &bad); code != 2 || out.Len() != 0 || !strings.Contains(bad.String(), ".git") || !strings.HasSuffix(bad.String(), "\nnext: make the current folder and those above it readable, then run dogtag again\n") {
+		t.Errorf("exit %d, stdout %q, stderr %q", code, out.String(), bad.String())
+	}
+}
+
 func TestCoverageByItsWholeWord(t *testing.T) {
 	repository(t)
 	write(t, "read.go", "")

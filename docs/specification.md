@@ -1,8 +1,8 @@
-# Conventional Files 1.0.0
+# Conventional Files 1.1.0
 
 ## Summary
 
-Conventional Files is a light convention for the names of files. A name says what a file is, so a person or an agent knows it before opening the file, and a tool can check the name.
+Conventional Files is a light convention for the names of files and folders. A name says what a file is, so a person or an agent knows it before opening the file, and a tool can check the name.
 
 It is for file names what [Conventional Commits](https://www.conventionalcommits.org) is for commit messages.
 
@@ -49,6 +49,10 @@ The words MUST, MUST NOT, SHOULD and MAY are used as [RFC 2119](https://www.ietf
 9. Where a language gives a word in a name its own meaning, the language wins. Go, for example, reads `_test`, `_linux` and `_amd64` itself. So a benchmark there is `read_bench_test.go`, since Go runs one only from a file that ends in `_test.go`. A folder counts in the same way: Cargo runs what lies in `tests` as integration tests and in `benches` as benchmarks, so a file there needs no tag in its name.
 10. A name that a language, framework or tool loads by itself MAY stay as it is, such as `main.go`, `lib.rs` or `vite.config.ts`.
 11. In the folders `edges`, `clients`, `consumers`, `scheduled` and `workflows`, the folder is the tag. Where a dot joins the parts, one word after the name MAY say there what is outside, as in `notes.db.ts` or `checkout.stripe.ts`.
+12. A folder MAY have any name. A name from the list of folders below means what the list says, and MUST stand where the list says, at any depth there: outside every `src` folder, inside a `src` or `lib` folder, or anywhere.
+13. A file MUST NOT lie right in `services`, `crates`, `cmd`, `packages`, `third_party`, `tools` or `domains`, which have one folder for each thing. Each of those folders has a name of its own, which is not read as a name from the list, so `services/docs/config.ts` belongs to a service called docs.
+14. A file MUST NOT lie in `docs` or `assets`, or anywhere below them.
+15. Rules 12 to 14 hold for files with an ending from the table below, so a text or a picture MAY lie anywhere. The folders are those from the root of the project on. A folder whose name begins with a dot belongs to a tool, and neither it nor a folder below it is read as a name from the list.
 
 ### Grammar
 
@@ -66,11 +70,11 @@ free   = text
 - `sep` is the separator of the ending's language, and `text` is one or more characters without a `sep` where it is `.`. Where `sep` is `_`, `text` is any characters.
 - `tag` is a word that counts in this language and at this place. `integration`, `live` and `browser` count only when `test` or `fixture` follows them in the same name, right away or later.
 - The tags are the longest run at the end of the name that leaves `first` at least one word, so `hot.go` has no tag and `hot_test.go` has one. What stands before them is `first`, and `free` where there is one.
-- `free` is allowed only below one of the folders in rule 11.
+- `free` is allowed only below one of the folders in rule 11, where rules 13 and 15 let its name be read as one from the list. A folder in the wrong place still allows it.
 - From left to right, each tag's place comes later in the order of rule 4 than the place of the tag before it.
 - The part before the tags does not end in the other separator, `.` or `_`, and a word that would count as a tag there, unless only separators stand before that. So `_test.ts` has a word of its own, and `notes_test.ts` is wrong.
 
-A name that fits is right, and any other name with one of the endings is wrong.
+A name that fits is right, and any other name with one of the endings is wrong. The grammar is about the file's own name. Its folders are judged apart, by rules 12 to 15.
 
 | Language | Separator | Endings |
 | --- | --- | --- |
@@ -116,6 +120,34 @@ They count in TypeScript, JavaScript and Vue files only.
 | runs | `browser` | The test or fixture needs a real browser |
 | purpose | `config` | Read by a tool before anything runs |
 | test | `spec` | A test of the running app in a browser |
+
+### Folders
+
+| Where | Folder | Means |
+| --- | --- | --- |
+| anywhere | `src` | What ships, with its tests beside it |
+| anywhere | `tests` | Tests of a whole program, and what they need |
+| anywhere | `bench` | Programs that measure |
+| anywhere | `benches` | Programs that measure, where Cargo looks for them |
+| anywhere | `examples` | How to use it |
+| anywhere | `docs` | Text to read |
+| anywhere | `assets` | Pictures, sounds and fonts |
+| outside `src` | `services` | One folder for each program that is deployed by itself |
+| outside `src` | `crates` | One folder for each Rust crate |
+| outside `src` | `cmd` | One folder for each Go command |
+| outside `src` | `lib` | Shared inside the project |
+| outside `src` | `packages` | Repositories of our own, as Git submodules |
+| outside `src` | `third_party` | Other people's code, kept apart |
+| outside `src` | `tools` | One folder for each program that helps to work on the project |
+| outside `src` | `scripts` | Small programs run by hand or in CI |
+| inside `src` or `lib` | `domains` | One folder for each part of the product, named by its own word |
+| inside `src` or `lib` | `core` | What two or more domains use |
+| inside `src` or `lib` | `components` | Shared pieces of the screen |
+| inside `src` or `lib` | `edges` | Reaches outside the program, and decides nothing |
+| inside `src` or `lib` | `clients` | Edges that ask another service |
+| inside `src` or `lib` | `consumers` | Edges that a queue starts |
+| inside `src` or `lib` | `scheduled` | Edges that a clock starts |
+| inside `src` or `lib` | `workflows` | The steps of long work |
 
 ### Tags of your own
 

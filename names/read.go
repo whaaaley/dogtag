@@ -3,6 +3,7 @@ package names
 import (
 	"cmp"
 	"fmt"
+	"path"
 	"slices"
 	"strings"
 	"unicode"
@@ -20,7 +21,7 @@ type name struct {
 }
 
 // Read gives the tags in the name of the file at path, or a *Failure when the name is wrong.
-// A file whose ending no language has holds no tags and is never wrong.
+// A file whose ending no language has holds no tags and is never wrong. Whether its folders are right is for Place to say.
 func (l *List) Read(path string) ([]string, error) {
 	n := l.cut(path)
 	p := n.wrong()
@@ -34,22 +35,32 @@ func (l *List) Read(path string) ([]string, error) {
 }
 
 // Lists reports whether a listed language has the ending of the file at path.
-func (l *List) Lists(path string) bool { return l.cut(path).language != "" }
+func (l *List) Lists(path string) bool {
+	_, ending := l.ending(path[strings.LastIndex(path, "/")+1:])
+	return ending != ""
+}
+
+// ending gives the longest ending that leaves something of the name before it, and its language.
+func (l *List) ending(base string) (of Language, longest string) {
+	for _, language := range l.Languages {
+		for _, ending := range language.Endings {
+			if len(ending) > len(longest) && len(base) > len(ending) && strings.HasSuffix(base, ending) {
+				of, longest = language, ending
+			}
+		}
+	}
+	return of, longest
+}
 
 func (l *List) cut(path string) name {
 	at := strings.LastIndex(path, "/") + 1
 	n := name{list: l, folder: path[:at]}
 	base := path[at:]
-	for _, language := range l.Languages {
-		for _, ending := range language.Endings {
-			if len(ending) > len(n.ending) && len(base) > len(ending) && strings.HasSuffix(base, ending) {
-				n.language, n.separator, n.ending = language.Name, language.Separator, ending
-			}
-		}
-	}
-	if n.ending == "" {
+	language, ending := l.ending(base)
+	if ending == "" {
 		return n
 	}
+	n.language, n.separator, n.ending = language.Name, language.Separator, ending
 	if own, set := l.separators[n.ending]; set {
 		n.separator = own
 	}
@@ -98,7 +109,9 @@ func (n name) counts(word string, after []string) bool {
 
 // free reports whether a folder of the path names what is outside, so that one word of the name may.
 func (n name) free() bool {
-	return n.separator == "." && slices.ContainsFunc(strings.Split(n.folder, "/"), func(folder string) bool { return slices.Contains(n.list.Free, folder) })
+	free := false
+	n.list.listed(path.Clean(n.folder)+"/", func(folder *Folder) { free = free || slices.Contains(n.list.Free, folder.Name) })
+	return free && n.separator == "."
 }
 
 // problem is a rule the name breaks, with what to add after a better name, and what to say where there is none.

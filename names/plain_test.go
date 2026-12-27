@@ -14,9 +14,8 @@ type verdict struct {
 // plain judges a path by the grammar alone, written before the parser and without its shortcuts, so the two can be held against each other.
 // It tries every way to cut the name into a first part and tags, and asks each condition of the grammar in turn.
 func plain(l *List, path string) verdict {
-	folders := strings.Split(path, "/")
-	name := folders[len(folders)-1]
-	folders = folders[:len(folders)-1]
+	folders := above(path)
+	name := path[strings.LastIndex(path, "/")+1:]
 
 	ending, separator, language := "", "", ""
 	for _, one := range l.Languages {
@@ -77,8 +76,8 @@ func plain(l *List, path string) verdict {
 	}
 	if separator == "." {
 		free := false
-		for _, folder := range folders {
-			free = free || slices.Contains(l.Free, folder)
+		for i, folder := range folders {
+			free = free || slices.Contains(l.Free, folder) && counted(l, folders[:i], folder)
 		}
 		right = right && (len(before) == 1 || len(before) == 2 && free && before[1] != "")
 	}

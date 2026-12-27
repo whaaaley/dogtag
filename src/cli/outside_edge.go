@@ -24,20 +24,73 @@ func isFolder(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// fromHere gives a whole path below the current folder as Git does, from that folder on, and any other as it is.
-func fromHere(path string) string {
-	if !filepath.IsAbs(path) {
-		return path
-	}
+// place is where dogtag runs: where the current folder really is, the project's root, and the way from the root to the folder, empty at the root.
+type place struct{ here, root, below string }
+
+// whereabouts finds the root of the repository around the current folder. Outside a repository the current folder is the root.
+// It looks for .git where the folder really is, as Git does, since asking Git would start it once more in every run.
+func whereabouts() (place, error) {
 	here, err := os.Getwd()
 	if err != nil {
-		return path
+		return place{}, err
 	}
-	short, err := filepath.Rel(here, path)
-	if err != nil || !filepath.IsLocal(short) {
-		return path
+	here, err = filepath.EvalSymlinks(here)
+	if err != nil {
+		return place{}, err
 	}
-	return short
+	root, err := rootAbove(here)
+	if err != nil {
+		return place{}, err
+	}
+	below := strings.TrimPrefix(here[len(root):], string(filepath.Separator))
+	return place{here, root, filepath.ToSlash(below)}, nil
+}
+
+func rootAbove(here string) (string, error) {
+	for root := here; ; root = filepath.Dir(root) {
+		git := filepath.Join(root, ".git")
+		info, err := os.Stat(git)
+		// Git passes over a folder of that name that holds no repository. In a worktree or submodule it is a file.
+		if err == nil && info.IsDir() {
+			_, err = os.Lstat(filepath.Join(git, "HEAD"))
+		}
+		if err == nil {
+			return root, nil
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return "", err
+		}
+		if root == filepath.Dir(root) {
+			return here, nil
+		}
+	}
+}
+
+// fromHere gives a whole path in the project as Git does, from the current folder on, and any other as it is.
+// From the top down, the first folder that really lies in the project is where the path enters it. What comes after is read as it is written, links and all, as in a short path, so a whole path has one answer wherever it is asked from.
+func (p place) fromHere(path string) (string, error) {
+	if !filepath.IsAbs(path) {
+		return path, nil
+	}
+	path = filepath.Clean(path)
+	top := len(filepath.VolumeName(path)) + 1
+	for at := range path {
+		if !os.IsPathSeparator(path[at]) {
+			continue
+		}
+		at = min(max(at, top), len(path)) // a Windows share may be all there is
+		real, err := filepath.EvalSymlinks(path[:at])
+		if errors.Is(err, fs.ErrNotExist) {
+			return path, nil
+		}
+		if err != nil {
+			return "", err
+		}
+		if inside, err := filepath.Rel(p.root, real); err == nil && filepath.IsLocal(inside) {
+			return filepath.Rel(p.here, filepath.Join(real, path[at:]))
+		}
+	}
+	return path, nil
 }
 
 var errNoGit = exec.ErrNotFound

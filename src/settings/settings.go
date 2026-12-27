@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -15,6 +17,9 @@ import (
 )
 
 type Settings struct {
+	// Below leads from the root of the project to the folder that the paths start in, and is empty at the root.
+	Below string
+
 	list *names.List
 	keep []*regexp.Regexp
 }
@@ -122,12 +127,28 @@ func pattern(path string) *regexp.Regexp {
 	return regexp.MustCompile(`(?s)\A` + text + `\z`)
 }
 
-// Check gives a *names.Failure when the name of the file at path is wrong and not one to keep.
-func (s *Settings) Check(path string) error {
-	if _, err := s.list.Read(path); err != nil && !s.keeps(path) {
-		return err
+// Check gives what is wrong with the file at path, its name before its folders, and nothing for one to keep.
+func (s *Settings) Check(path string) []*names.Failure {
+	_, wrong := s.read(path)
+	if len(wrong) > 0 && s.keeps(path) {
+		return nil
 	}
-	return nil
+	return wrong
+}
+
+// read gives the tags of a file and what is wrong with it, whether it is one to keep or not.
+func (s *Settings) read(file string) (tags []string, wrong []*names.Failure) {
+	if s.Below != "" && !filepath.IsAbs(file) {
+		file = path.Join(s.Below, file)
+	}
+	tags, name := s.list.Read(file)
+	for _, err := range []error{name, s.list.Place(file)} {
+		var failure *names.Failure
+		if errors.As(err, &failure) {
+			wrong = append(wrong, failure)
+		}
+	}
+	return tags, wrong
 }
 
 func (s *Settings) keeps(path string) bool {
@@ -140,13 +161,13 @@ type Verdict struct {
 	Tagged                      bool // it follows, and carries a tag of its own
 }
 
-// Judge gives the verdict on the name of the file at path.
+// Judge gives the verdict on the name and folders of the file at path.
 func (s *Settings) Judge(path string) Verdict {
 	if !s.list.Lists(path) {
 		return Verdict{Other: true}
 	}
-	tags, err := s.list.Read(path)
-	if err == nil {
+	tags, wrong := s.read(path)
+	if len(wrong) == 0 {
 		return Verdict{Follows: true, Tagged: len(tags) > 0}
 	}
 	kept := s.keeps(path)

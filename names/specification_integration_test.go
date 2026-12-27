@@ -22,7 +22,8 @@ func TestSpecificationMatchesTheList(t *testing.T) {
 	}
 	limits := map[string]string{"": "", "typescript": "", "go": ". Go only", "go rust c": ". Go, Rust and C", "go rust c python ruby": ". In TypeScript it is the folder edges"}
 	languages := map[string]string{"Go": "go", "Rust": "rust", "C": "c", "Python": "python", "Ruby": "ruby", "TypeScript, with JavaScript and Vue": "typescript"}
-	section, tags, named := "", []string{}, []string{}
+	section, tags, named, folders := "", []string{}, []string{}, []string{}
+	where := map[string]string{"any": "anywhere", "outside": "outside src", "inside": "inside src or lib"}
 	for line := range strings.Lines(string(text)) {
 		if heading, ok := strings.CutPrefix(line, "#"); ok {
 			section = strings.TrimSpace(strings.TrimLeft(heading, "#"))
@@ -39,6 +40,15 @@ func TestSpecificationMatchesTheList(t *testing.T) {
 			named = append(named, languages[cells[0]])
 			at := slices.IndexFunc(l.Languages, func(language Language) bool { return language.Name == languages[cells[0]] })
 			if at < 0 || l.Languages[at].Separator != cells[1] || strings.Join(l.Languages[at].Endings, ", ") != cells[2] {
+				t.Errorf("the list says otherwise than the row %q", cells)
+			}
+		case "Folders":
+			if cells[0] == "Where" {
+				continue
+			}
+			folders = append(folders, cells[1])
+			at := slices.IndexFunc(l.Folders, func(folder Folder) bool { return folder.Name == cells[1] })
+			if at < 0 || where[l.Folders[at].Where] != cells[0] || l.Folders[at].Promise != cells[2]+"." {
 				t.Errorf("the list says otherwise than the row %q", cells)
 			}
 		case "Tags for every language", "Tags for the web":
@@ -79,7 +89,23 @@ func TestSpecificationMatchesTheList(t *testing.T) {
 			t.Errorf("the specification leaves out %s", tag.Name)
 		}
 	}
-	if len(tags) != len(l.Tags) || len(named) != len(l.Languages) {
-		t.Errorf("the specification has %d tags and %d languages, and the list %d and %d", len(tags), len(named), len(l.Tags), len(l.Languages))
+	for _, folder := range l.Folders {
+		if !slices.Contains(folders, folder.Name) || where[folder.Where] == "" {
+			t.Errorf("the specification leaves out the folder %s", folder.Name)
+		}
+		// Rules 13 and 14 name the folders they are for.
+		for _, rule := range []struct {
+			start string
+			holds bool
+		}{{"13. ", folder.Apart}, {"14. ", folder.NoCode}} {
+			_, text, _ := strings.Cut(string(text), "\n"+rule.start)
+			text, _, _ = strings.Cut(text, "\n")
+			if strings.Contains(text, "`"+folder.Name+"`") != rule.holds {
+				t.Errorf("rule %sand the list disagree on %s", rule.start, folder.Name)
+			}
+		}
+	}
+	if len(tags) != len(l.Tags) || len(folders) != len(l.Folders) || len(named) != len(l.Languages) {
+		t.Errorf("the specification has %d tags, %d languages and %d folders, and the list %d, %d and %d", len(tags), len(named), len(folders), len(l.Tags), len(l.Languages), len(l.Folders))
 	}
 }

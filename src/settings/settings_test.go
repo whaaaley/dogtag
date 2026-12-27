@@ -1,8 +1,11 @@
 package settings
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/whaaaley/dogtag/names"
 )
 
 func TestRead(t *testing.T) {
@@ -32,8 +35,8 @@ why = "A generator writes them."
 		"src/routes/posts.$id.tsx": true, "src/routes/a/b/posts.$id.tsx": true, "src/routes.x.ts": false, "lib/src/routes/posts.$id.tsx": false,
 		"gen/api.test.go": true, "gen/deep/api.test.go": false, "gen/api_test_edge.go": false, "api.test.go": false,
 	} {
-		if err := s.Check(path); (err == nil) != good {
-			t.Errorf("%s: want right %t, got %v", path, good, err)
+		if wrong := s.Check(path); (len(wrong) == 0) != good {
+			t.Errorf("%s: want right %t, got %v", path, good, reasons(wrong))
 		}
 	}
 }
@@ -89,6 +92,55 @@ func TestLongestPathCountsCharacters(t *testing.T) {
 		}
 		if got != want {
 			t.Errorf("a path of %d bytes: want %q, got %q", len(path), want, got)
+		}
+	}
+}
+
+func reasons(wrong []*names.Failure) string {
+	var said []string
+	for _, failure := range wrong {
+		said = append(said, failure.Reason)
+	}
+	return strings.Join(said, "; ")
+}
+
+func TestFolders(t *testing.T) {
+	s, err := Read([]byte("version = 1\n[[keep]]\npath = \"tools/*\"\nwhy = \"One package.\"\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{
+		"docs/read_edge_hot.go":  `"hot" comes before "edge"; "docs" holds no code`,
+		"docs/read.go":           `"docs" holds no code`,
+		"tools/read_edge_hot.go": "",
+		"cmd/read.go":            `the file lies loose in "cmd", which has a folder for each thing`,
+		"core/read.go":           `the folder "core" stands outside src and lib`,
+		"src/core/read.go":       "",
+	} {
+		if got := reasons(s.Check(path)); got != want {
+			t.Errorf("%s: got %s, want %s", path, got, want)
+		}
+	}
+	if s.Judge("docs/read.go") != (Verdict{Wrong: true}) || s.Judge("tools/read_hot.go") != (Verdict{Kept: true}) || s.Judge("src/core/read_hot.go") != (Verdict{Follows: true, Tagged: true}) {
+		t.Error("the verdict leaves the folders out")
+	}
+	// Paths start below the root, and the ones to keep are read from there on.
+	s.Below = "src/edges"
+	whole, err := filepath.Abs("docs/a.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{
+		"notes.db.ts":           "",
+		"core/read.go":          "",
+		"tools/read.go":         "",
+		"../scripts/read.go":    `the folder "scripts" stands inside src`,
+		"../../docs/read.go":    `"docs" holds no code`,
+		"../../../docs/a.go":    "",
+		filepath.ToSlash(whole): "",
+	} {
+		if got := reasons(s.Check(path)); got != want {
+			t.Errorf("%s below src/edges: got %s, want %s", path, got, want)
 		}
 	}
 }
