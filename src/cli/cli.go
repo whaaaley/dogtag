@@ -1,15 +1,124 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+	"unicode"
+
+	"github.com/whaaaley/dogtag/names"
+	"github.com/whaaaley/dogtag/src/settings"
 )
 
+const page = `NAME
+    dogtag - check that file names keep to Conventional Files
+
+SYNOPSIS
+    dogtag
+    dogtag --staged
+    dogtag <path>...
+    dogtag --version
+    dogtag help
+
+DESCRIPTION
+    Dogtag reads file names, never what is in the files, and checks
+    that the kinds in each one are known and stand in their order.
+    Without arguments it checks every file Git tracks in the current
+    folder and below. A file whose ending no listed language has, such
+    as a .md file, passes unchecked.
+
+OPTIONS
+    --staged
+        Check only the files staged as new, copied or renamed, as a
+        pre-commit hook does.
+
+    <path>...
+        Check these names, whether or not such files exist.
+
+    --version, -v
+        Print the version dogtag was built at, such as v0.1.4, or
+        (devel) for a build outside a release.
+
+    help, --help
+        Print this page.
+
+EXIT STATUS
+    0    every name passes and nothing is printed, or the page or
+         version asked for was printed
+    1    a name breaks a rule, each one named on stderr
+    2    dogtag could not check, for the reason on stderr
+
+FILES
+    ./dogtag.toml
+        Optional: version = 1, kinds, separators and names to keep.
+`
+
+const settingsFile = "dogtag.toml"
+
 func Run(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 1 && (args[0] == "--version" || args[0] == "-v") {
+	say := func(reason, next string) { fmt.Fprintf(stderr, "dogtag: %s\nnext: %s\n", plain(reason), plain(next)) }
+	stop := func(reason, next string) int {
+		say(reason, next)
+		return 2
+	}
+	var paths []string
+	var err error
+	switch {
+	case len(args) == 1 && (args[0] == "help" || args[0] == "--help"):
+		fmt.Fprint(stdout, page)
+		return 0
+	case len(args) == 1 && (args[0] == "--version" || args[0] == "-v"):
 		fmt.Fprintln(stdout, "dogtag", version())
 		return 0
+	case len(args) == 0:
+		paths, err = tracked()
+	case len(args) == 1 && args[0] == "--staged":
+		paths, err = staged()
+	case slices.ContainsFunc(args, func(arg string) bool { return arg == "" || arg[0] == '-' }):
+		return stop("usage: dogtag | dogtag --staged | dogtag <path>... | dogtag --version | dogtag help", "run dogtag help for the full usage")
+	default:
+		for _, arg := range args {
+			if isFolder(arg) {
+				return stop(arg+" is a folder", "run dogtag inside it to check all its files, or name the files")
+			}
+			paths = append(paths, path.Clean(filepath.ToSlash(fromHere(arg))))
+		}
 	}
-	fmt.Fprintln(stderr, "dogtag: usage: dogtag --version")
-	return 2
+	if errors.Is(err, errNoGit) {
+		return stop(err.Error(), "install Git, or name the files to check")
+	}
+	if err != nil {
+		return stop(err.Error(), "run dogtag in a Git repository, or name the files to check")
+	}
+	text, err := readSettings(settingsFile)
+	if err != nil {
+		return stop(err.Error(), "make "+settingsFile+" a file that can be read, then run dogtag again")
+	}
+	rules, err := settings.Read(text)
+	if err != nil {
+		return stop(settingsFile+": "+err.Error(), "fix "+settingsFile+", then run dogtag again")
+	}
+	code := 0
+	for _, path := range paths {
+		var failure *names.Failure
+		if errors.As(rules.Check(path), &failure) {
+			say(path+": "+failure.Reason, failure.Next)
+			code = 1
+		}
+	}
+	return code
+}
+
+// plain takes out what a name could use to write over the terminal, and any line break.
+func plain(text string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsPrint(r) {
+			return r
+		}
+		return unicode.ReplacementChar
+	}, text)
 }

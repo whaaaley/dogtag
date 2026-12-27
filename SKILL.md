@@ -1,0 +1,23 @@
+---
+name: dogtag
+description: "Names files by Conventional Files, so a name says what the file is and promises, and checks them by hand or in a git pre-commit hook. Use when creating, renaming or splitting a file, when dogtag or a pre-commit hook refuses a name, or when editing dogtag.toml."
+---
+
+Name a file `<name>[<separator><kind>]...<ending>`, such as `read_hot_edge.go` or `notes.router.test.ts`
+The separator is `_` in Go, Rust, C, Python and Ruby, and `.` in TypeScript, JavaScript and Vue
+
+Take kinds only from [the specification](docs/specification.md) and the project's `dogtag.toml`, in the specification's order
+Read `dogtag.toml` first when there is one, since it may add kinds, change a separator or keep names as they are
+
+Give a kind only when the file keeps its promise: `hot` wastes nothing, `edge` reaches outside and decides nothing, and `test` alone touches nothing outside
+A test that uses files, a database or a program is `integration` before `test`
+A name without a kind promises plain logic that reaches nothing outside
+
+Never use `utils`, `helpers` or `misc`: say what the file does
+
+Read a name before opening the file, and hold the kind's promise when you change what is in it
+
+Follow the `next:` line when dogtag refuses a name, and change every import with it
+Read exit 1 as names to change, and exit 2 as a bad argument, `dogtag.toml` or a missing Git repository
+
+Add a kind to `dogtag.toml` only when several files share a promise that a check can hold, and write that promise there

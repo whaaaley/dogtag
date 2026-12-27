@@ -1,4 +1,4 @@
-<h1 align="center">dogtag</h1>
+<h1 align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/dogtag-header-light.svg"><img src="assets/dogtag-header.svg" alt="dogtag (n.): the small plate a file wears to say what it is and where it belongs."></picture></h1>
 
 <p align="center">
   <a href="https://github.com/whaaaley/dogtag/actions/workflows/release.yaml"><img src="https://github.com/whaaaley/dogtag/actions/workflows/release.yaml/badge.svg" alt="Release"></a>
@@ -6,43 +6,275 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
 
-**Conventional Files: names that say what a file is, checked before it lands.**
+**Conventional Files: file names that say what a file is, checked before they land.**
 
-Dogtag is a command-line tool in Go. This commit sets the project up, and its command prints only its version.
+Conventional Files is for file names what [Conventional Commits](https://www.conventionalcommits.org/) is for commit messages.
+A name such as `read_hot.go` or `notes.router.test.ts` says what the file is and what it promises, before anyone opens it.
+
+Dogtag is a simple file tree validator for it.
+It refuses a name that breaks the [specification](docs/specification.md), and says how to write it.
+It reads names, never what is in a file: to hold the contents to what the name says, use [canon](https://github.com/whaaaley/canon) with it.
 
 ## Quick start
 
 ### Install
 
-`go install .` builds it from a clone.
+With [Go](https://go.dev/dl/) 1.27.4 or later, run:
+
+```sh
+go install github.com/whaaaley/dogtag@latest
+dogtag --version
+```
+
+If the second line says `command not found`, add Go's bin folder, usually `~/go/bin`, to your `PATH`.
 
 ### First run
 
-`dogtag --version` prints the version it was built at.
+```sh
+dogtag read_edge_hot.go
+# dogtag: read_edge_hot.go: "hot" comes before "edge"
+# next: name it read_hot_edge.go
+
+dogtag read_hot_edge.go
+# prints nothing and exits 0
+```
+
+At the root of a Git repository, `dogtag` alone checks the name of every file Git tracks.
+
+### Check every commit
+
+To check each new file as it is committed, write this as `.hooks/pre-commit`, with the version you want, and make it executable:
+
+```sh
+#!/bin/sh
+exec go run github.com/whaaaley/dogtag@latest --staged
+```
+
+Then run `git config core.hooksPath .hooks` in each clone.
+Only added, copied and renamed files are checked there, so a project can start today and rename its older files when it likes.
 
 ## Background
 
+A coding agent sees a file's name long before its code, and often instead of it.
+A name that says "this runs often" or "this reaches outside the program" tells it which rules hold there, and lets a linter aim at just those files.
+That works only while every name keeps to one list, so dogtag refuses the ones that don't at the moment they are added.
+
+It is inspired by Lauren Tan (poteto), who spoke on Syntax about putting context into file names: [Poteto's secret to quality AI Code](https://www.youtube.com/watch?v=oUxt3qG3QvE), from 12:20.
+
 ## Usage
+
+`dogtag help` prints this page, and `dogtag --help` prints the same.
+
+```
+NAME
+    dogtag - check that file names keep to Conventional Files
+
+SYNOPSIS
+    dogtag
+    dogtag --staged
+    dogtag <path>...
+    dogtag --version
+    dogtag help
+
+DESCRIPTION
+    Dogtag reads file names, never what is in the files, and checks
+    that the kinds in each one are known and stand in their order.
+    Without arguments it checks every file Git tracks in the current
+    folder and below. A file whose ending no listed language has, such
+    as a .md file, passes unchecked.
+
+OPTIONS
+    --staged
+        Check only the files staged as new, copied or renamed, as a
+        pre-commit hook does.
+
+    <path>...
+        Check these names, whether or not such files exist.
+
+    --version, -v
+        Print the version dogtag was built at, such as v0.1.4, or
+        (devel) for a build outside a release.
+
+    help, --help
+        Print this page.
+
+EXIT STATUS
+    0    every name passes and nothing is printed, or the page or
+         version asked for was printed
+    1    a name breaks a rule, each one named on stderr
+    2    dogtag could not check, for the reason on stderr
+
+FILES
+    ./dogtag.toml
+        Optional: version = 1, kinds, separators and names to keep.
+```
 
 ## What it does
 
+A name is a word of its own, then its kinds, then the language's ending:
+
+| | Go, Rust, C, Python, Ruby | TypeScript, JavaScript, Vue |
+| --- | --- | --- |
+| Runs often | `match_hot.go` | `match.hot.ts` |
+| A test | `match_test.go` | `match.test.ts` |
+| A test against the real thing | `match_integration_test.go` | `match.integration.test.ts` |
+
+The separator follows the language, and the order of the kinds is the same everywhere.
+Some kinds are for every language. Others are for one or a few, such as `router` for TypeScript and `cgo` for Go, and are ordinary words elsewhere.
+[The specification](docs/specification.md) lists every kind with its promise, and [names/standard.json](names/standard.json) holds the same list for programs.
+
+Dogtag refuses:
+
+- **Kinds out of order.** `read_edge_hot.go` becomes `read_hot_edge.go`.
+- **Two kinds of the same place.** `notes.router.schema.ts` holds two things, so it is two files.
+- **A word that is no kind, where a dot joins the parts.** `retry.utils.ts` becomes `retryUtils.ts`, or better a name that says more. Where `_` joins them it also joins ordinary words, so `read_cache.go` passes.
+- **A kind behind another language's separator.** `records.test.go` becomes `records_test.go`.
+
+It suggests a name only when that name would pass.
+
+Below a folder called `edges`, `clients`, `consumers`, `scheduled` or `workflows`, one word after the name may say what is outside, such as `src/edges/notes.db.ts`.
+
+### Works well with
+
+Dogtag checks the names, and a rule tool can check the contents, since the kind in a name picks the files its rules are for.
+[Canon](https://github.com/whaaaley/canon), by the author of dogtag, does that for text, code patterns and settings.
+This rule keeps three slow things out of the hot Go files whose names end in `_hot` or `_hot_edge`:
+
+```toml
+[[rule]]
+title = "A hot file wastes nothing"
+paths = ["**/*_hot.go", "**/*_hot_edge.go"]
+claims = [
+  { op = "not contains", value = "make(" },
+  { op = "not contains", value = "defer " },
+  { op = "not contains", value = "fmt." },
+]
+why = """
+Code in a hot file runs often, so it makes no new memory and waits for nothing.
+"""
+```
+
+[Alint](https://github.com/asamarts/alint), [ast-grep](https://ast-grep.github.io) and, for JavaScript and TypeScript, [ESLint](https://eslint.org) pick files by name in their rules too.
+
+### dogtag.toml
+
+Dogtag reads `dogtag.toml` from the current folder, which in a hook is the repository's root.
+The file is optional, and so is every part but `version`:
+
+```toml
+version = 1
+
+# A kind of the project's own needs a promise.
+[[kind]]
+name = "check"
+promise = "Looks for one kind of mistake, and changes nothing."
+languages = ["typescript"]
+place = "holds"
+
+# Another separator for one ending, "." or "_". Go keeps its own, since Go itself reads _test.go.
+[separators]
+".rs" = "."
+
+# A name that something else decides stays as it is, with the reason.
+[[keep]]
+path = "src/routes/**"
+why = "The router reads the address from the file's name."
+```
+
+- `languages` are `go`, `rust`, `c`, `python`, `ruby` and `typescript`, which also covers JavaScript and Vue. Without it the kind is for every language.
+- `place` is one of `hot`, `edge`, `holds`, `runs`, `purpose`, `build`, `system`, `processor` and `test`, in that order in a name. Without it the kind says what the file `holds`.
+- In a `path`, `*` stands for any characters but `/`, and `**` for any characters at all. It is matched against the whole path from the current folder.
+
+Dogtag refuses a file with another version, an unknown key, another separator for Go, a kind without a promise or with a name the standard already has, or a `keep` without its `why`, and exits 2.
+
 ## Performance
+
+Dogtag reads its list and settings once, asks Git once for the files, and opens none of them.
+
+### Size
+
+<img src="results-size.svg" width="100%" alt="Lines of code of dogtag and ls-lint">
+
+The chart counts the Go code of both, with tests but without blanks, comments or generated code.
+`scripts/loc.sh` draws it again from the tracked files.
 
 ## Compared with other tools
 
+The tools [ls-lint](https://ls-lint.org) and [eslint-plugin-check-file](https://github.com/dukeluo/eslint-plugin-check-file) check file names too, against patterns each project writes itself:
+
+| | Dogtag | ls-lint | eslint-plugin-check-file |
+| --- | --- | --- | --- |
+| What a name must keep to | one standard, with a project's own kinds added | the rules in `.ls-lint.yml` | the patterns in ESLint's config |
+| Without a config | checks every listed language | needs its rules | needs its patterns |
+| How the words are written, such as kebab-case | not checked | checked | checked |
+| Folder names | not checked | checked | checked |
+
+Choose one of those two to hold how words are written, and dogtag to hold what they mean.
+They work side by side.
+
 ## Project structure
+
+```
+main.go                       entry point
+names/                        the check of one name, which other programs can import
+  standard.json               the list of kinds, places and languages, the one file it all comes from
+src/
+  cli/                        the command, its usage page and its exit codes
+  settings/                   dogtag.toml
+docs/
+  specification.md            Conventional Files, with its grammar
+assets/                       README header graphic, for a dark and a light page
+SKILL.md                      rules for coding agents that name files
+AGENTS.md, CLAUDE.md          links to this README, for coding agents
+.canon/                       dogtag's rules, checked by canon
+.canon-shared/                the canon rules shared word for word with the sibling projects
+.hooks/                       the maintainer's Git hooks
+.parity/                      which files dogtag keeps in step with its sibling projects
+countersign.toml              the checks and hooks only the maintainer may approve changes to
+.gitattributes                checks every text file out with LF line endings, on every platform
+results-size.svg              the lines-of-code chart above
+scripts/
+  check                       runs the lint, test and rule checks
+  loc.sh                      draws results-size.svg
+.github/workflows/            check.yaml runs the checks, and release.yaml releases main once they pass
+```
 
 ## Testing instructions
 
-`scripts/check` runs `lint`, `test`, `cov`, `decisions` or `github`.
+Run each check from the repository's root:
+
+- `scripts/check lint` checks formatting with `gofmt`, runs `go vet ./...` for Linux, macOS and Windows, checks its own file names, and fails when `results-size.svg` shows a different line count from the tracked files.
+- `scripts/check test` runs `go test ./...`. It tries every combination of up to three kinds with every separator against a second, plain check written from the grammar.
+- `scripts/check cov` runs the tests and prints how much of the code they reach.
+- `scripts/check decisions` runs [canon](https://github.com/whaaaley/canon) on the rules in `.canon/`.
+- `scripts/check github` checks the GitHub page with `gh`: a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
+
+`go test -fuzz FuzzCheck -fuzztime 1m ./names` tries names nobody thought of.
 
 ## Releases
 
+Each push to `main` runs `.github/workflows/release.yaml`, which releases dogtag with [cadence](https://github.com/whaaaley/cadence), at the version the workflow pins, once the checks pass.
+
 ## Code style
+
+Dogtag is written in Go with one dependency, `github.com/pelletier/go-toml/v2`, which decodes `dogtag.toml`.
+The code is formatted by `gofmt` and checked by `go vet`.
 
 ## Unsupported
 
+These were left out on purpose:
+
+- **Renaming files.** Dogtag says what the name should be. The imports that point at the file are for the language's own tools.
+- **Languages whose names have no separator,** such as Java's `NotesRouter`.
+- **Checking what is in a file.** That is the work of canon or a linter.
+
 ## Common issues
+
+**`"utils" is not a kind`.** It promises nothing about the file. Name what it does, such as `retry.ts`, or add a kind with its promise to `dogtag.toml`.
+
+**A framework decides the name,** as in `[...slug].ts` or `posts.$id.tsx`. List the folder as a `[[keep]]` in `dogtag.toml`, with the reason.
+
+**The hook does not run.** Git reads `core.hooksPath` from each clone's own config, so run `git config core.hooksPath .hooks` there, and check that the hook is executable.
 
 ## License
 

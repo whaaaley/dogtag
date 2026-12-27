@@ -36,12 +36,12 @@ behavior = "which released version of the tool checks or releases the project"
 [files."scripts/check"]
 
 [[files."scripts/check".0dd64088bf86]]
-why = "dogtag starts with a cov check that motto takes up once its locked script is opened."
+why = "Dogtag starts with a cov check that motto takes up once its locked script is opened."
 verdict = "project"
 behavior = "scripts/check cov prints how much of the code the tests reach"
 
 [[files."scripts/check".47a5457ef4ae]]
-why = "dogtag starts with a cov check that motto takes up once its locked script is opened."
+why = "Dogtag starts with a cov check that motto takes up once its locked script is opened."
 verdict = "project"
 behavior = "the usage line names cov"
 
@@ -49,6 +49,11 @@ behavior = "the usage line names cov"
 why = "The comment names the project the checks belong to."
 verdict = "project"
 behavior = "none, the comment names this project"
+
+[[files."scripts/check".f94a90ac4488]]
+why = "Dogtag checks its own names with its own code, and motto has no names of commits to check in its files."
+verdict = "project"
+behavior = "scripts/check lint refuses a file of dogtag's own whose name breaks the standard"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".7419dbd5c84a]]

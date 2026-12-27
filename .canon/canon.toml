@@ -32,3 +32,15 @@ why = """
 Go's tools and reviewers treat a file whose header says Code generated ... DO NOT EDIT. as written by a program, and leave its edits to the next regeneration.
 Dogtag keeps no such file, so every file in it is edited by hand or written by its own scripts.
 """
+
+[[rule]]
+title = "Only an edge reaches outside"
+paths = ["**/*.go", "!main.go", "!**/*_edge.go", "!**/*_test.go"]
+claims = [
+  { op = "not contains", value = "\"os\"" },
+  { op = "not contains", value = "\"os/exec\"" },
+  { op = "not contains", value = "\"net/http\"" },
+]
+why = """
+Dogtag keeps the promise it checks: a file without a kind reaches nothing outside, and what reads files or starts Git is named edge.
+"""

@@ -12,6 +12,8 @@ lint() {
   for os in linux darwin windows; do GOOS=$os GOARCH=amd64 go vet ./...; done
   # The size chart shows the count the tracked files hold now.
   scripts/loc.sh --check
+  # Dogtag's own names keep to the standard it checks.
+  go run .
 }
 
 test() {
