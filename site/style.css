@@ -30,6 +30,8 @@ p, ul, ol { margin: 0 0 1rem }
 ul, ol { padding-left: 1.3rem }
 li { margin-bottom: 0.4rem }
 
+/* The lines above and below a page fade out at both ends. */
+.top, footer, footer p { border-image: linear-gradient(to right, transparent, var(--line), transparent) 1 }
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 1.5rem; padding: 1.1rem 0; border-bottom: 1px solid var(--line) }
 .top nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.3rem }
 .top a { color: var(--text); text-decoration: none }
