@@ -33,6 +33,9 @@ func (l *List) Read(path string) ([]string, error) {
 	return nil, &Failure{Reason: p.reason, Next: cmp.Or(p.instead, "keep one tag of each place, in their order")}
 }
 
+// Lists reports whether a listed language has the ending of the file at path.
+func (l *List) Lists(path string) bool { return l.cut(path).language != "" }
+
 func (l *List) cut(path string) name {
 	at := strings.LastIndex(path, "/") + 1
 	n := name{list: l, folder: path[:at]}

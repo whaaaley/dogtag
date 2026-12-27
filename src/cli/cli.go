@@ -11,6 +11,7 @@ import (
 	"unicode"
 
 	"github.com/whaaaley/dogtag/names"
+	"github.com/whaaaley/dogtag/src/coverage"
 	"github.com/whaaaley/dogtag/src/settings"
 )
 
@@ -21,6 +22,7 @@ SYNOPSIS
     dogtag
     dogtag --staged
     dogtag <path>...
+    dogtag coverage [--json]
     dogtag --version
     dogtag help
 
@@ -37,7 +39,16 @@ OPTIONS
         pre-commit hook does.
 
     <path>...
-        Check these names, whether or not such files exist.
+        Check these names, whether or not such files exist. A file
+        called coverage or help is checked as ./coverage or ./help.
+
+    coverage
+        Print how many of the names follow the standard, and the
+        folders with the most names to change. Run it at the project's
+        root, where dogtag.toml is.
+
+    coverage --json
+        Print the same counts as one line of JSON.
 
     --version, -v
         Print the version dogtag was built at, such as v0.1.4, or
@@ -47,8 +58,8 @@ OPTIONS
         Print this page.
 
 EXIT STATUS
-    0    every name passes and nothing is printed, or the page or
-         version asked for was printed
+    0    every name passes and nothing is printed, or the page,
+         version or coverage asked for was printed
     1    a name breaks a rule, each one named on stderr
     2    dogtag could not check, for the reason on stderr
 
@@ -67,6 +78,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	}
 	var paths []string
 	var err error
+	covering := false
 	switch {
 	case len(args) == 1 && (args[0] == "help" || args[0] == "--help"):
 		fmt.Fprint(stdout, page)
@@ -78,8 +90,11 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		paths, err = tracked()
 	case len(args) == 1 && args[0] == "--staged":
 		paths, err = staged()
-	case slices.ContainsFunc(args, func(arg string) bool { return arg == "" || arg[0] == '-' }):
-		return stop("usage: dogtag | dogtag --staged | dogtag <path>... | dogtag --version | dogtag help", "run dogtag help for the full usage")
+	case args[0] == "coverage" && (len(args) == 1 || len(args) == 2 && args[1] == "--json"):
+		covering = true
+		paths, err = tracked()
+	case args[0] == "coverage" || slices.ContainsFunc(args, func(arg string) bool { return arg == "" || arg[0] == '-' }):
+		return stop("usage: dogtag | dogtag --staged | dogtag <path>... | dogtag coverage [--json] | dogtag --version | dogtag help", "run dogtag help for the full usage")
 	default:
 		for _, arg := range args {
 			if isFolder(arg) {
@@ -101,6 +116,12 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	rules, err := settings.Read(text)
 	if err != nil {
 		return stop(settingsFile+": "+err.Error(), "fix "+settingsFile+", then run dogtag again")
+	}
+	if covering {
+		if err := printCoverage(stdout, coverage.Of(paths, rules), len(args) == 2); err != nil {
+			return stop("coverage: "+err.Error(), "mend what the line above names, then run dogtag coverage again")
+		}
+		return 0
 	}
 	code := 0
 	for _, path := range paths {

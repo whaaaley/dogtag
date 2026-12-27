@@ -73,6 +73,7 @@ SYNOPSIS
     dogtag
     dogtag --staged
     dogtag <path>...
+    dogtag coverage [--json]
     dogtag --version
     dogtag help
 
@@ -89,7 +90,16 @@ OPTIONS
         pre-commit hook does.
 
     <path>...
-        Check these names, whether or not such files exist.
+        Check these names, whether or not such files exist. A file
+        called coverage or help is checked as ./coverage or ./help.
+
+    coverage
+        Print how many of the names follow the standard, and the
+        folders with the most names to change. Run it at the project's
+        root, where dogtag.toml is.
+
+    coverage --json
+        Print the same counts as one line of JSON.
 
     --version, -v
         Print the version dogtag was built at, such as v0.1.4, or
@@ -99,8 +109,8 @@ OPTIONS
         Print this page.
 
 EXIT STATUS
-    0    every name passes and nothing is printed, or the page or
-         version asked for was printed
+    0    every name passes and nothing is printed, or the page,
+         version or coverage asked for was printed
     1    a name breaks a rule, each one named on stderr
     2    dogtag could not check, for the reason on stderr
 
@@ -133,6 +143,43 @@ Dogtag refuses:
 It suggests a name only when that name would pass.
 
 Below a folder called `edges`, `clients`, `consumers`, `scheduled` or `workflows`, one word after the name may say what is outside, such as `src/edges/notes.db.ts`.
+
+### Coverage
+
+`dogtag coverage` says how much of a project follows the standard, here for a made-up one:
+
+```
+87% of 412 names follow the standard (359 of 412)
+31% of those carry a tag (112 of 359), and a name can't tell whether the others need one
+4 that don't follow are kept as they are in dogtag.toml
+Not counted: 96 files whose ending no listed language has
+
+49 names to change, by folder:
+  31 of 60  src/routes
+  12 of 30  src/edges
+   6 of 41  src
+```
+
+- It looks at every file Git tracks in the current folder and below, so run it at the project's root.
+- The percent is of the files whose ending a listed language has. The others, such as a `.md` file, are only named as a number.
+- **A name follows** when dogtag finds no fault in it. A name that `dogtag.toml` keeps despite its fault doesn't, so keeping one never raises the share.
+- **It carries a tag** when one of the standard's or the project's own tags stands in the file's own name. A free word below `edges` is no tag.
+- Whether a file needs a tag depends on what is in it, which dogtag never reads.
+- Percents are rounded down, so 100% means every name.
+- A folder's row counts only the files right in it. Folders with the most names to change come first, then the smaller folder, then by path. After ten rows, one line such as `  and 9 more in 5 other folders` stands for the rest.
+- The line on kept names, the one on files not counted and the list are left out when their number is 0. The line on tags is left out when no name follows, and ends after its counts when every name that follows carries one.
+- When no name counts, the first line is `No file here has an ending a listed language has`.
+
+It exits 0 whatever the share is. To see what is wrong with each name to change, run `dogtag`.
+
+`dogtag coverage --json` prints one line, with every folder that has a name to change:
+
+```json
+{"names":412,"follow":359,"tagged":112,"kept":4,"wrong":49,"other":96,"folders":[{"path":"src/routes","names":60,"wrong":31},{"path":"src/edges","names":30,"wrong":12},{"path":"src","names":41,"wrong":6}]}
+```
+
+`names` is `follow`, `kept` and `wrong` together, and `other` counts the files whose ending no listed language has.
+JSON can't hold a folder name that is not valid UTF-8, so dogtag refuses one there and exits 2.
 
 ### dogtag.toml
 
@@ -257,6 +304,7 @@ names/                        the check of one name, which other programs can im
 src/
   cli/                        the command, its usage page and its exit codes
   settings/                   dogtag.toml
+  coverage/                   the counts of dogtag coverage
 docs/
   specification.md            Conventional Files, with its grammar
 site/                         writes the website from the specification and its own page on dogtag

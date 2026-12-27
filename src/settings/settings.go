@@ -124,9 +124,31 @@ func pattern(path string) *regexp.Regexp {
 
 // Check gives a *names.Failure when the name of the file at path is wrong and not one to keep.
 func (s *Settings) Check(path string) error {
-	_, err := s.list.Read(path)
-	if err != nil && slices.ContainsFunc(s.keep, func(keep *regexp.Regexp) bool { return keep.MatchString(path) }) {
-		return nil
+	if _, err := s.list.Read(path); err != nil && !s.keeps(path) {
+		return err
 	}
-	return err
+	return nil
+}
+
+func (s *Settings) keeps(path string) bool {
+	return slices.ContainsFunc(s.keep, func(keep *regexp.Regexp) bool { return keep.MatchString(path) })
+}
+
+// Verdict is what one name says. Only one of Other, Follows, Kept and Wrong is true.
+type Verdict struct {
+	Other, Follows, Kept, Wrong bool
+	Tagged                      bool // it follows, and carries a tag of its own
+}
+
+// Judge gives the verdict on the name of the file at path.
+func (s *Settings) Judge(path string) Verdict {
+	if !s.list.Lists(path) {
+		return Verdict{Other: true}
+	}
+	tags, err := s.list.Read(path)
+	if err == nil {
+		return Verdict{Follows: true, Tagged: len(tags) > 0}
+	}
+	kept := s.keeps(path)
+	return Verdict{Kept: kept, Wrong: !kept}
 }
