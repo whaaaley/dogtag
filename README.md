@@ -1,4 +1,4 @@
-<h1 align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/dogtag-header-light.svg"><img src="assets/dogtag-header.svg" alt="dogtag (n.): the small plate a file wears to say what it is and where it belongs."></picture></h1>
+<h1 align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/dogtag-header-light.svg"><img src="assets/dogtag-header.svg" alt="dogtag (n.): a small metal tag worn around the neck that says who the wearer is."></picture></h1>
 
 <p align="center">
   <a href="https://github.com/whaaaley/dogtag/actions/workflows/release.yaml"><img src="https://github.com/whaaaley/dogtag/actions/workflows/release.yaml/badge.svg" alt="Release"></a>
