@@ -44,15 +44,3 @@ claims = [
 why = """
 Dogtag keeps the promise it checks: a file without a tag reaches nothing outside, and what reads files or starts Git is named edge.
 """
-
-# What the shared rules on edges and hot files leave out
-
-[[skip]]
-rule = "A main.go only connects"
-paths = [
-  "bench/tree/main.go",
-  "site/main.go",
-]
-why = """
-Each still holds logic of its own next to what connects it, until it is split.
-"""
