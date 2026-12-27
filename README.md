@@ -59,7 +59,7 @@ A coding agent sees a file's name long before its code, and often instead of it.
 A name that says "this runs often" or "this reaches outside the program" tells it which rules hold there, and lets a linter aim at just those files.
 That works only while every name keeps to one list, so dogtag refuses the ones that don't at the moment they are added.
 
-It is inspired by Lauren Tan (poteto), who spoke on Syntax about putting context into file names: [Poteto's secret to quality AI Code](https://www.youtube.com/watch?v=oUxt3qG3QvE), from 12:20.
+It is inspired by Lauren Tan (poteto), who spoke on Syntax about putting context into file names: [Poteto's secret to quality AI Code, from 12:20](https://www.youtube.com/watch?v=oUxt3qG3QvE&t=740s).
 
 ## Usage
 
