@@ -1,0 +1,57 @@
+[files]
+[files.".canon-shared/owner.toml"]
+
+[[files.".canon-shared/owner.toml".file]]
+why = "owner.toml leaves every public project; standards checks for the name itself."
+verdict = "project"
+behavior = "which shared rule files the project holds"
+[files.".github/workflows/check.yaml"]
+
+[[files.".github/workflows/check.yaml".51f6c362063e]]
+why = "The comment names the project the tests belong to."
+verdict = "project"
+behavior = "none, the comment names this project"
+
+[[files.".github/workflows/check.yaml".5e5f3c32890c]]
+why = "A new project starts at the newest release of each tool, and motto moves its pins with its own next release."
+verdict = "project"
+behavior = "which released version of the tool checks or releases the project"
+
+[[files.".github/workflows/check.yaml".82315254091c]]
+why = "A new project starts at the newest release of each tool, and motto moves its pins with its own next release."
+verdict = "project"
+behavior = "which released version of the tool checks or releases the project"
+[files.".github/workflows/release.yaml"]
+
+[[files.".github/workflows/release.yaml".48e7ce1c68a3]]
+why = "A new project starts at the newest release of each tool, and motto moves its pins with its own next release."
+verdict = "project"
+behavior = "which released version of the tool checks or releases the project"
+[files.".hooks/commit-msg"]
+
+[[files.".hooks/commit-msg".7ee80bfd8678]]
+why = "A new project starts at the newest release of each tool, and motto moves its pins with its own next release."
+verdict = "project"
+behavior = "which released version of the tool checks or releases the project"
+[files."scripts/check"]
+
+[[files."scripts/check".0dd64088bf86]]
+why = "dogtag starts with a cov check that motto takes up once its locked script is opened."
+verdict = "project"
+behavior = "scripts/check cov prints how much of the code the tests reach"
+
+[[files."scripts/check".47a5457ef4ae]]
+why = "dogtag starts with a cov check that motto takes up once its locked script is opened."
+verdict = "project"
+behavior = "the usage line names cov"
+
+[[files."scripts/check".881c5035104d]]
+why = "The comment names the project the checks belong to."
+verdict = "project"
+behavior = "none, the comment names this project"
+[files."scripts/loc.sh"]
+
+[[files."scripts/loc.sh".7419dbd5c84a]]
+why = "Each project's size chart compares it with the tools that do the same job."
+verdict = "project"
+behavior = "which projects the size chart shows"

@@ -1,0 +1,283 @@
+{
+  "version": 1,
+  "places": ["hot", "edge", "holds", "runs", "purpose", "build", "system", "processor", "test"],
+  "free": ["edges", "clients", "consumers", "scheduled", "workflows"],
+  "languages": [
+    {"name": "go", "separator": "_", "endings": [".go"], "why": "Go itself reads _test, _linux and _amd64 from the name"},
+    {"name": "rust", "separator": "_", "endings": [".rs"], "why": "modules are snake_case, and a file is named like its module"},
+    {"name": "c", "separator": "_", "endings": [".c", ".h"], "why": "the most common habit, since C has no guide of its own"},
+    {"name": "python", "separator": "_", "endings": [".py"], "why": "PEP 8 names modules in lowercase with underscores, and pytest finds *_test.py"},
+    {"name": "ruby", "separator": "_", "endings": [".rb"], "why": "the Ruby Style Guide names files in snake_case"},
+    {"name": "typescript", "separator": ".", "endings": [".d.ts", ".d.mts", ".d.cts", ".ts", ".tsx", ".mts", ".cts", ".vue", ".js", ".jsx", ".mjs", ".cjs"], "why": "test tools find .test.ts and .spec.ts"}
+  ],
+  "kinds": [
+    {
+      "name": "hot",
+      "place": "hot",
+      "promise": "Runs often, so it wastes nothing and waits for nothing.",
+      "beside": ["bench", "test"],
+      "rules": {"go": ["no make or new, and no append without room", "no defer, no fmt, no reflection", "no lock, no log, no regular expression built inside"], "rust": ["no clone, collect, format! or Box::new", "no lock, no log, no regular expression built inside"], "c": ["no malloc, no printf", "no lock"], "typescript": ["no object or array literals and no new", "no await", "no spread, no closures made inside a loop"]},
+      "good": ["read_hot.go", "match_hot.rs", "match_hot.c", "tick.hot.ts"],
+      "bad": ["read_edge_hot.go", "tick.test.hot.ts"]
+    },
+    {
+      "name": "edge",
+      "place": "edge",
+      "languages": ["go", "rust", "c", "python", "ruby"],
+      "promise": "Reaches outside the program, and decides nothing.",
+      "beside": ["integration"],
+      "rules": {"go": ["os, net, os/exec and time.Now only here"], "rust": ["std::fs, std::net, std::process and SystemTime::now only here"], "c": ["fopen, socket and fork only here"]},
+      "good": ["records_edge.go", "read_hot_edge_unix.go"],
+      "bad": ["records_unix_edge.go", "read_edge_hot.go"]
+    },
+    {
+      "name": "page",
+      "place": "holds",
+      "languages": ["typescript"],
+      "promise": "One screen with an address.",
+      "rules": {"typescript": ["loaded only by a routes file or a program's start"]},
+      "good": ["notes.page.tsx"],
+      "bad": ["notes.test.page.tsx"]
+    },
+    {
+      "name": "routes",
+      "place": "holds",
+      "languages": ["typescript"],
+      "promise": "The list of addresses, and the only place for it.",
+      "rules": {"typescript": ["addresses are listed only here"]},
+      "good": ["app.routes.ts"],
+      "bad": ["app.test.routes.ts"]
+    },
+    {
+      "name": "router",
+      "place": "holds",
+      "languages": ["typescript"],
+      "promise": "What the server answers to.",
+      "rules": {"typescript": ["a router is made only here"]},
+      "good": ["notes.router.test.ts"],
+      "bad": ["notes.router.schema.ts"]
+    },
+    {
+      "name": "schema",
+      "place": "holds",
+      "languages": ["typescript"],
+      "promise": "The shape of data, checked where it comes in. It asks nothing outside.",
+      "rules": {"typescript": ["no import from edges", "no clock"]},
+      "good": ["notes.schema.ts"],
+      "bad": ["notes.schema.operations.ts"]
+    },
+    {
+      "name": "tables",
+      "place": "holds",
+      "languages": ["typescript"],
+      "promise": "The database's tables, and the only place that makes them.",
+      "rules": {"typescript": ["a table is made only here"]},
+      "good": ["notes.tables.ts"],
+      "bad": ["notes.table.ts"]
+    },
+    {
+      "name": "operations",
+      "place": "holds",
+      "languages": ["typescript"],
+      "promise": "A domain's decisions.",
+      "rules": {"typescript": ["no import from edges", "no clock and no random numbers"]},
+      "good": ["notes.operations.test.ts"],
+      "bad": ["notes.ops.ts"]
+    },
+    {
+      "name": "workflow",
+      "place": "holds",
+      "languages": ["typescript"],
+      "promise": "Long work, in steps.",
+      "rules": {"typescript": ["a workflow is made only here"]},
+      "good": ["export.workflow.ts"],
+      "bad": ["export.flow.ts"]
+    },
+    {
+      "name": "entrypoint",
+      "place": "holds",
+      "languages": ["typescript"],
+      "promise": "A door that other programs may call.",
+      "rules": {"typescript": ["an entry class is made only here"]},
+      "good": ["billing.entrypoint.ts"],
+      "bad": ["billing.entry.ts"]
+    },
+    {
+      "name": "integration",
+      "place": "runs",
+      "promise": "The test or fixture uses the real thing on this computer: a database, files, a program.",
+      "before": ["test", "fixture"],
+      "rules": {"every": ["runs in a group of its own, after the fast tests", "no other test loads such a fixture"]},
+      "good": ["records_edge_integration_test.go", "match_integration_test.c", "edges/notes.db.integration.test.ts", "database.integration.fixture.ts"],
+      "bad": ["notes.test.integration.ts"]
+    },
+    {
+      "name": "live",
+      "place": "runs",
+      "promise": "The test or fixture uses a service on the internet.",
+      "before": ["test", "fixture"],
+      "rules": {"every": ["runs by a command of its own, never with the others"]},
+      "good": ["stripe.live.test.ts", "mail_live_test.go"],
+      "bad": ["stripe.test.live.ts"]
+    },
+    {
+      "name": "browser",
+      "place": "runs",
+      "languages": ["typescript"],
+      "promise": "The test or fixture needs a real browser.",
+      "before": ["test", "fixture"],
+      "rules": {"typescript": ["only the browser group runs it"]},
+      "good": ["dialog.browser.test.ts", "dialog.browser.fixture.tsx"],
+      "bad": ["dialog.test.browser.ts"]
+    },
+    {
+      "name": "config",
+      "place": "purpose",
+      "languages": ["typescript"],
+      "promise": "Read by a tool before anything runs.",
+      "rules": {"typescript": ["running code imports only its types"]},
+      "good": ["vite.config.ts"],
+      "bad": ["vite.conf.ts"]
+    },
+    {
+      "name": "bench",
+      "place": "purpose",
+      "promise": "Measures. Nothing that ships loads it.",
+      "rules": {"every": ["no file without this kind loads it"]},
+      "good": ["read_hot_bench.go", "tick.hot.bench.ts"],
+      "bad": ["read_bench_hot.go"]
+    },
+    {
+      "name": "demo",
+      "place": "purpose",
+      "promise": "Shows one thing. Nothing that ships loads it.",
+      "rules": {"every": ["no file without this kind loads it"]},
+      "good": ["walk_demo.c", "dialog.demo.tsx"],
+      "bad": ["walk_demo_edge.c"]
+    },
+    {
+      "name": "fixture",
+      "place": "purpose",
+      "promise": "Ready-made things for tests. Only tests and other fixtures load it.",
+      "rules": {"every": ["only tests and other fixtures load it"]},
+      "good": ["records_fixture_test.go", "notes.fixture.ts"],
+      "bad": ["notes.mock.ts"]
+    },
+    {
+      "name": "cgo",
+      "place": "build",
+      "languages": ["go"],
+      "promise": "Built with C code.",
+      "rules": {"go": ["has the line //go:build cgo"]},
+      "good": ["parse_cgo.go"],
+      "bad": ["parse_linux_cgo.go"]
+    },
+    {
+      "name": "nocgo",
+      "place": "build",
+      "languages": ["go"],
+      "promise": "Built without C code.",
+      "rules": {"go": ["has the line //go:build !cgo"]},
+      "good": ["parse_nocgo.go"],
+      "bad": ["parse_test_nocgo.go"]
+    },
+    {
+      "name": "unix",
+      "place": "system",
+      "languages": ["go", "rust", "c"],
+      "promise": "Built for any Unix system.",
+      "rules": {"go": ["has a //go:build line, since Go doesn't read it from this name"]},
+      "good": ["walk_unix_test.go"],
+      "bad": ["walk_test_unix.go"]
+    },
+    {
+      "name": "linux",
+      "place": "system",
+      "languages": ["go", "rust", "c"],
+      "promise": "Built for Linux.",
+      "good": ["watch_linux.go"],
+      "bad": ["watch_linux_edge.go"]
+    },
+    {
+      "name": "darwin",
+      "place": "system",
+      "languages": ["go", "rust", "c"],
+      "promise": "Built for macOS.",
+      "good": ["watch_darwin.go"],
+      "bad": ["watch_darwin_hot.go"]
+    },
+    {
+      "name": "windows",
+      "place": "system",
+      "languages": ["go", "rust", "c"],
+      "promise": "Built for Windows.",
+      "good": ["watch_windows.go"],
+      "bad": ["watch_windows_edge.go"]
+    },
+    {
+      "name": "other",
+      "place": "system",
+      "languages": ["go", "rust", "c"],
+      "promise": "Built for every system without a file of its own.",
+      "rules": {"go": ["has a //go:build line, since Go doesn't read it from this name"]},
+      "good": ["watch_other.go"],
+      "bad": ["watch_other_edge.go"]
+    },
+    {
+      "name": "amd64",
+      "place": "processor",
+      "languages": ["go", "rust", "c"],
+      "promise": "Built for amd64 processors.",
+      "good": ["sum_linux_amd64.go"],
+      "bad": ["sum_amd64_linux.go"]
+    },
+    {
+      "name": "arm64",
+      "place": "processor",
+      "languages": ["go", "rust", "c"],
+      "promise": "Built for arm64 processors.",
+      "good": ["sum_linux_arm64.go"],
+      "bad": ["sum_arm64_linux.go"]
+    },
+    {
+      "name": "test",
+      "place": "test",
+      "promise": "A test. Without integration, live or browser before it, it touches nothing outside.",
+      "beside": ["the file it tests"],
+      "rules": {"go": ["no os/exec, net or t.TempDir"], "rust": ["no std::fs or std::process"], "typescript": ["runs in a group without a database", "no node:fs and no node:child_process"]},
+      "good": ["records_test.go", "notes.test.ts", "match_test.c", "notes_test.py"],
+      "bad": ["records_test_linux.go", "test.notes.operation.ts"]
+    },
+    {
+      "name": "spec",
+      "place": "test",
+      "languages": ["typescript"],
+      "promise": "A test of the running app in a browser.",
+      "rules": {"typescript": ["only the browser group runs it"]},
+      "good": ["signIn.spec.ts"],
+      "bad": ["signIn.spec.test.ts"]
+    }
+  ],
+  "samples": [
+    {"name": "is_live.go", "kinds": [], "good": true, "why": "live is a kind only before test"},
+    {"name": "walk_unix_test.go", "kinds": ["unix", "test"], "good": true, "why": "a system comes right before test"},
+    {"name": "read_cache.go", "kinds": [], "good": true, "why": "an unknown word is part of the name where _ joins words"},
+    {"name": "read_hot_cache.go", "kinds": [], "good": true, "why": "reading from the end stops at cache, so hot is part of the name"},
+    {"name": "read_hot_edge_unix_test.go", "kinds": ["hot", "edge", "unix", "test"], "good": true, "why": "four kinds in their order"},
+    {"name": "notes.cache.ts", "kinds": [], "good": false, "why": "in TypeScript an unknown word between dots is an error"},
+    {"name": "retry.utils.ts", "kinds": [], "good": false, "why": "utils promises nothing: retry.ts"},
+    {"name": "notes.db.ts", "kinds": [], "good": false, "why": "allowed only in a folder that names the outside thing, such as edges"},
+    {"name": "edges/notes.db.ts", "kinds": [], "good": true, "why": "db names the outside thing"},
+    {"name": "edges/notes.db.integration.test.ts", "kinds": ["integration", "test"], "good": true, "why": "tests keep the usual order there"},
+    {"name": "routes.rs", "kinds": [], "good": true, "why": "a web kind counts only in TypeScript"},
+    {"name": "test_notes.py", "kinds": [], "good": true, "why": "read from the end it has no kind, so write notes_test.py, which pytest finds too"},
+    {"name": "hot.go", "kinds": [], "good": true, "why": "a name starts with a word of its own, so a kind alone is that word"},
+    {"name": "app.d.ts", "kinds": [], "good": true, "why": "d.ts is an ending of TypeScript's own"},
+    {"name": "watch_integration_linux_test.go", "kinds": ["integration", "linux", "test"], "good": true, "why": "Go reads a system only right before test, so integration comes first"},
+    {"name": "watch_linux_integration_test.go", "kinds": [], "good": false, "why": "Go no longer sees that this is for Linux only"},
+    {"name": "router.test.rs", "kinds": [], "good": false, "why": "a kind behind the separator of another language: router_test.rs"},
+    {"name": "records.test.go", "kinds": [], "good": false, "why": "a kind behind the separator of another language: records_test.go"},
+    {"name": "notes_test.ts", "kinds": [], "good": false, "why": "a kind behind the separator of another language: notes.test.ts"},
+    {"name": "read_fixture_test.go", "kinds": ["fixture", "test"], "good": true, "why": "Go loads a file only in tests when test comes last"}
+  ]
+}
