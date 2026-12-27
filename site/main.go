@@ -17,13 +17,15 @@ import (
 	"github.com/yuin/goldmark/parser"
 )
 
-//go:embed page.html dogtag.html style.css fonts
+//go:embed page.html dogtag.html style.css og-home.png og-dogtag.png fonts
 var files embed.FS
 
 type page struct {
 	Title, Description, Address, Version string
-	Home                                 bool
-	Text                                 template.HTML
+	// The picture a link to the page shows, drawn by scripts/share.sh, and its words.
+	Picture, PictureText string
+	Home                 bool
+	Text                 template.HTML
 }
 
 const address = "https://whaaaley.github.io/dogtag/"
@@ -77,11 +79,15 @@ func build(root, folder string) error {
 		"index.html": {
 			Title: "Conventional Files: file names that say what a file is", Address: address, Home: true,
 			Description: "Conventional Files is a light convention for file names, like Conventional Commits for commit messages. The specification, with every tag and its meaning.",
+			Picture:     address + "og-home.png",
+			PictureText: "Conventional Files: a file's name says what the file is, before anyone opens it. The name read_hot_edge.go, taken apart.",
 			Text:        template.HTML(specification),
 		},
 		"dogtag.html": {
 			Title: "Dogtag: check file names against Conventional Files", Address: address + "dogtag.html",
 			Description: "Dogtag checks file names against Conventional Files. How to install it, run it, check every commit, add tags of your own and use canon beside it.",
+			Picture:     address + "og-dogtag.png",
+			PictureText: "dogtag (n.): a small metal tag worn around the neck that says who the wearer is. Checks file names against Conventional Files.",
 			Text:        template.HTML(dogtag),
 		},
 	} {
@@ -130,7 +136,7 @@ func home(specification string) (text, version string, err error) {
 	return text, version, nil
 }
 
-// copyFiles writes the style and the fonts over the ones of an earlier build.
+// copyFiles writes the style, the pictures and the fonts over the ones of an earlier build.
 func copyFiles(folder string) error {
 	if err := os.MkdirAll(filepath.Join(folder, "fonts"), 0o755); err != nil {
 		return err
@@ -139,7 +145,7 @@ func copyFiles(folder string) error {
 	if err != nil {
 		return err
 	}
-	names := []string{"style.css"}
+	names := []string{"style.css", "og-home.png", "og-dogtag.png"}
 	for _, font := range fonts {
 		names = append(names, "fonts/"+font.Name())
 	}

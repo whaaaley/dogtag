@@ -239,6 +239,7 @@ results-size.svg              the lines-of-code chart above
 scripts/
   check                       runs the lint, test and rule checks
   loc.sh                      draws results-size.svg
+  share.sh                    draws the pictures a link to the website shows
 .github/workflows/            check.yaml runs the checks, release.yaml releases main once they pass, and site.yaml publishes the website
 ```
 

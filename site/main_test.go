@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"image/png"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -59,6 +60,28 @@ func TestEveryLinkLeadsSomewhere(t *testing.T) {
 			if err != nil || link[2] != "" && !strings.Contains(string(target), `id="`+link[2]+`"`) {
 				t.Errorf("%s: %s leads nowhere", file, link[0])
 			}
+		}
+	}
+}
+
+func TestEachPageHasItsSharePicture(t *testing.T) {
+	folder := t.TempDir()
+	if err := build("..", folder); err != nil {
+		t.Fatal(err)
+	}
+	for file, picture := range map[string]string{"index.html": "og-home.png", "dogtag.html": "og-dogtag.png"} {
+		text, err := os.ReadFile(filepath.Join(folder, file))
+		if err != nil || !strings.Contains(string(text), `<meta property="og:image" content="`+address+picture+`">`) {
+			t.Errorf("%s does not name %s, %v", file, picture, err)
+		}
+		opened, err := os.Open(filepath.Join(folder, picture))
+		if err != nil {
+			t.Fatal(err)
+		}
+		size, err := png.DecodeConfig(opened)
+		opened.Close()
+		if err != nil || size.Width != 1200 || size.Height != 630 {
+			t.Errorf("%s is %d by %d, %v", picture, size.Width, size.Height, err)
 		}
 	}
 }
