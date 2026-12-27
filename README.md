@@ -170,6 +170,40 @@ Dogtag refuses a file with another version, an unknown key, another separator fo
 
 Dogtag reads its list and settings once, asks Git once for the files, and opens none of them.
 
+`scripts/bench` times dogtag's newest tag against [ls-lint](https://ls-lint.org):
+
+```sh
+scripts/bench
+```
+
+It installs ls-lint with Go, and needs [hyperfine](https://github.com/sharkdp/hyperfine) and GNU time, which macOS names `gtime`.
+It refuses to start while the one-minute load is above 1.5, unless `BENCH_ANY_LOAD=1` is set.
+`results.json` and `results-small.json` hold the measurements, with the load, the number of files and wrong names, and both versions: dogtag v0.1.5 and ls-lint v2.3.2.
+
+### Time
+
+<img src="results-time.svg" width="100%" alt="Time of dogtag and ls-lint to check the names of 100,000 files">
+
+<img src="results-time-small.svg" width="100%" alt="Time of dogtag and ls-lint to check the names of 1,000 files">
+
+Each tool checks a tree of TypeScript files 40 times, after rounds that are not counted.
+The median for 100,000 files is 97 ms for dogtag and 352 ms for ls-lint, and for 1,000 files 4.2 ms and 5.7 ms.
+
+Both hold the same rules there: the tags of the standard, up to three in a name, in their order.
+Ls-lint reads them from an `.ls-lint.yml` with one line for each right ending, which `bench/tree` writes from dogtag's list.
+Each of those lines holds ls-lint's own `lowercase` rule, one of its cheapest, since ls-lint needs a rule for each ending.
+Before the timing starts, both must pass every name in the two trees and refuse all 5,896 wrong ones in a third, and a timed run that fails ends the benchmark.
+Dogtag gets the names from Git, and ls-lint walks the folders.
+Ls-lint is made for a handful of rules, such as kebab-case for each ending, and was not timed with those.
+
+### Memory
+
+<img src="results-memory.svg" width="100%" alt="Peak memory of dogtag and ls-lint checking the names of 100,000 files">
+
+Memory is the peak of the largest process in one run.
+For 100,000 files dogtag uses more, 33.9 MiB against 12.2 MiB, since it holds Git's whole list at once.
+For 1,000 files both use about the same, 7.2 MiB and 7.4 MiB.
+
 ### Size
 
 <img src="results-size.svg" width="100%" alt="Lines of code of dogtag and ls-lint">
@@ -235,8 +269,12 @@ AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .parity/                      which files dogtag keeps in step with its sibling projects
 countersign.toml              the checks and hooks only the maintainer may approve changes to
 .gitattributes                checks every text file out with LF line endings, on every platform
-results-size.svg              the lines-of-code chart above
+results.json                  benchmark measurements for 100,000 files
+results-small.json            the same for 1,000 files
+results-*.svg                 the charts above
+bench/                        the programs scripts/bench times the two tools with
 scripts/
+  bench                       times dogtag against ls-lint
   check                       runs the lint, test and rule checks
   loc.sh                      draws results-size.svg
   share.sh                    draws the pictures a link to the website shows

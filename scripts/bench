@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+set -euo pipefail
+lslint=2.3.2 # the version timed, which scripts/loc.sh counts as well
+cd "$(dirname "$0")/.."
+
+# Times dogtag at its newest tag against ls-lint on a tree of 1,000 files and one of 100,000, BENCH_RUNS times each (40 by default).
+# It writes results-small.json and results.json with their charts, and needs hyperfine and GNU time, which macOS names gtime.
+# It refuses to start while the one-minute load is above 1.5, unless BENCH_ANY_LOAD=1 is set.
+export LC_ALL=C
+load=$(uptime | sed 's/.*load averages*: *//; s/[, ].*//')
+[[ $load =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "cannot read the load from uptime: $load" >&2; exit 1; }
+if [ "${BENCH_ANY_LOAD:-}" != 1 ] && awk "BEGIN { exit !($load > 1.5) }"; then
+  echo "the load is $load, too busy to time anything: try again when it is at most 1.5" >&2
+  exit 1
+fi
+gnutime=$(command -v gtime || echo /usr/bin/time)
+work=$(mktemp -d)
+trap 'git worktree remove --force "$work/src" 2>/dev/null; rm -rf "$work"' EXIT
+tag=$(git describe --tags --abbrev=0)
+git worktree add -q --detach "$work/src" "$tag"
+go build -C "$work/src" -o "$work/dogtag" .
+GOBIN="$work" go install "github.com/loeffel-io/ls-lint/v2/cmd/ls_lint@v$lslint"
+go build -o "$work/bench" ./bench
+go run ./bench/tree "$work"
+for tree in small large wrong; do
+  git -C "$work/$tree" init -q
+  git -C "$work/$tree" add -f . # the user's own ignore rules must not hide a file from dogtag
+done
+# Fails unless Git tracks this many files of a tree, since dogtag checks what Git tracks and ls-lint what is there.
+tracks() {
+  local tracked
+  tracked=$(git -C "$work/$1" ls-files | grep -c '\.ts$')
+  [ "$tracked" = "$2" ] || { echo "Git tracks $tracked files in the $1 tree, not $2" >&2; exit 1; }
+}
+tracks small 1000
+tracks large 100000
+
+# Both must pass the right names and refuse the same wrong ones, so that neither is timed on less work.
+for tree in small large; do
+  for tool in dogtag ls_lint; do
+    env -C "$work/$tree" "$work/$tool" || { echo "$tool refuses a right name in the $tree tree" >&2; exit 1; }
+  done
+done
+# Runs a tool on the wrong names, where it must refuse each name in expected.txt and no other.
+refuses_all() {
+  local code=0
+  env -C "$work/wrong" "$work/$1" >"$work/$1.txt" 2>&1 || code=$?
+  [ "$code" = 1 ] || { echo "$1 exits $code on wrong names, not 1" >&2; exit 1; }
+  grep -o 'src/part[0-9]*/piece[0-9]*/file[^ :`"]*\.ts' "$work/$1.txt" | sort -u | cmp - "$work/expected.txt" || { echo "$1 does not refuse exactly the wrong names" >&2; exit 1; }
+}
+refuses_all dogtag
+refuses_all ls_lint
+wrong=$(grep -c '' "$work/expected.txt") # wc pads its count on macOS
+echo "both refuse the same $wrong wrong names"
+
+for tree in small large; do
+  files="1,000 files" count=1000
+  [ "$tree" = small ] || { files="100,000 files"; count=100000; }
+  mkdir "$work/$tree-results"
+  env -C "$work/$tree-results" "$work/bench" "${BENCH_RUNS:-40}" "$load" "$gnutime" "$work" "$work/$tree" \
+    "Time to check the names of $files, median" "Peak memory of the largest process, $files, median" "$count" "$wrong" \
+    dogtag "$tag" "$work/dogtag" ls-lint "v$lslint" "$work/ls_lint"
+done
+mv "$work/small-results/results.json" results-small.json
+mv "$work/small-results/results-time.svg" results-time-small.svg
+mv "$work/large-results/"* .

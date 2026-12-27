@@ -7,7 +7,7 @@ uses = [".canon-shared/go.toml", ".canon-shared/shell.toml", ".canon-shared/work
 
 [[rule]]
 title = "The command alone prints and picks exit codes"
-paths = ["**/*.go", "!main.go", "!src/cli/**", "!site/**", "!**/*_test.go"]
+paths = ["**/*.go", "!main.go", "!src/cli/**", "!site/**", "!bench/**", "!**/*_test.go"]
 claims = [
   { op = "not contains", value = "os.Stderr" },
   { op = "not contains", value = "os.Exit" },
@@ -35,7 +35,7 @@ Dogtag keeps no such file, so every file in it is edited by hand or written by i
 
 [[rule]]
 title = "Only an edge reaches outside"
-paths = ["**/*.go", "!main.go", "!**/*_edge.go", "!site/**", "!**/*_test.go"]
+paths = ["**/*.go", "!main.go", "!**/*_edge.go", "!site/**", "!bench/**", "!**/*_test.go"]
 claims = [
   { op = "not contains", value = "\"os\"" },
   { op = "not contains", value = "\"os/exec\"" },

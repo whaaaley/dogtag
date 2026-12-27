@@ -1,0 +1,39 @@
+{
+  "arch": "amd64",
+  "files": 100000,
+  "go": "go1.27.4",
+  "load": "1.40",
+  "platform": "linux",
+  "rows": [
+    {
+      "tool": "dogtag",
+      "version": "v0.1.5",
+      "time": {
+        "min": 89.754,
+        "median": 96.65,
+        "max": 124.621
+      },
+      "memory": {
+        "min": 31.828,
+        "median": 33.881,
+        "max": 34.297
+      }
+    },
+    {
+      "tool": "ls-lint",
+      "version": "v2.3.2",
+      "time": {
+        "min": 317.484,
+        "median": 351.515,
+        "max": 428.685
+      },
+      "memory": {
+        "min": 11.082,
+        "median": 12.152,
+        "max": 14.258
+      }
+    }
+  ],
+  "runs": 40,
+  "wrong_names_refused": 5896
+}
