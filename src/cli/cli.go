@@ -22,7 +22,7 @@ SYNOPSIS
     dogtag
     dogtag --staged
     dogtag <path>...
-    dogtag coverage [--json]
+    dogtag cov [--json]
     dogtag --version
     dogtag help
 
@@ -40,14 +40,14 @@ OPTIONS
 
     <path>...
         Check these names, whether or not such files exist. A file
-        called coverage or help is checked as ./coverage or ./help.
+        called cov or help is checked as ./cov or ./help.
 
-    coverage
+    cov, coverage
         Print how many of the names follow the standard, and the
         folders with the most names to change. Run it at the project's
         root, where dogtag.toml is.
 
-    coverage --json
+    cov --json
         Print the same counts as one line of JSON.
 
     --version, -v
@@ -90,11 +90,11 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		paths, err = tracked()
 	case len(args) == 1 && args[0] == "--staged":
 		paths, err = staged()
-	case args[0] == "coverage" && (len(args) == 1 || len(args) == 2 && args[1] == "--json"):
+	case covers(args[0]) && (len(args) == 1 || len(args) == 2 && args[1] == "--json"):
 		covering = true
 		paths, err = tracked()
-	case args[0] == "coverage" || slices.ContainsFunc(args, func(arg string) bool { return arg == "" || arg[0] == '-' }):
-		return stop("usage: dogtag | dogtag --staged | dogtag <path>... | dogtag coverage [--json] | dogtag --version | dogtag help", "run dogtag help for the full usage")
+	case covers(args[0]) || slices.ContainsFunc(args, func(arg string) bool { return arg == "" || arg[0] == '-' }):
+		return stop("usage: dogtag | dogtag --staged | dogtag <path>... | dogtag cov [--json] | dogtag --version | dogtag help", "run dogtag help for the full usage")
 	default:
 		for _, arg := range args {
 			if isFolder(arg) {
@@ -119,7 +119,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	}
 	if covering {
 		if err := printCoverage(stdout, coverage.Of(paths, rules), len(args) == 2); err != nil {
-			return stop("coverage: "+err.Error(), "mend what the line above names, then run dogtag coverage again")
+			return stop("coverage: "+err.Error(), "mend what the line above names, then run dogtag cov again")
 		}
 		return 0
 	}
@@ -133,6 +133,9 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	}
 	return code
 }
+
+// covers reports whether an argument asks for the counts, by the short name or the whole word.
+func covers(arg string) bool { return arg == "cov" || arg == "coverage" }
 
 // plain takes out what a name could use to write over the terminal, and any line break.
 func plain(text string) string {

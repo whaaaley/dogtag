@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-const usage = "dogtag: usage: dogtag | dogtag --staged | dogtag <path>... | dogtag coverage [--json] | dogtag --version | dogtag help\nnext: run dogtag help for the full usage\n"
+const usage = "dogtag: usage: dogtag | dogtag --staged | dogtag <path>... | dogtag cov [--json] | dogtag --version | dogtag help\nnext: run dogtag help for the full usage\n"
 
 func try(t *testing.T, code int, stdout, stderr string, args ...string) {
 	t.Helper()
@@ -85,12 +85,13 @@ func TestUsage(t *testing.T) {
 	try(t, 2, "", usage, "--staged", "a.go")
 	try(t, 2, "", usage, "a.go", "--staged")
 	try(t, 2, "", usage, "")
-	try(t, 2, "", usage, "coverage", "--staged")
+	try(t, 2, "", usage, "cov", "--staged")
+	try(t, 2, "", usage, "cov", "a.go")
+	try(t, 2, "", usage, "cov", "--json", "a.go")
 	try(t, 2, "", usage, "coverage", "a.go")
-	try(t, 2, "", usage, "coverage", "--json", "a.go")
 	try(t, 2, "", usage, "--json")
-	try(t, 2, "", usage, "--json", "coverage")
-	try(t, 0, "", "", "./coverage")
+	try(t, 2, "", usage, "--json", "cov")
+	try(t, 0, "", "", "./cov", "./coverage")
 }
 
 func TestReadmeHoldsTheUsagePage(t *testing.T) {
@@ -122,11 +123,11 @@ func TestTrackedFiles(t *testing.T) {
 
 func TestCoverage(t *testing.T) {
 	repository(t)
-	try(t, 0, "No file here has an ending a listed language has\n", "", "coverage")
-	try(t, 0, `{"names":0,"follow":0,"tagged":0,"kept":0,"wrong":0,"other":0,"folders":[]}`+"\n", "", "coverage", "--json")
+	try(t, 0, "No file here has an ending a listed language has\n", "", "cov")
+	try(t, 0, `{"names":0,"follow":0,"tagged":0,"kept":0,"wrong":0,"other":0,"folders":[]}`+"\n", "", "cov", "--json")
 	write(t, "README.md", "")
 	gitDo(t, "add", ".")
-	try(t, 0, "No file here has an ending a listed language has\nNot counted: 1 file whose ending no listed language has\n", "", "coverage")
+	try(t, 0, "No file here has an ending a listed language has\nNot counted: 1 file whose ending no listed language has\n", "", "cov")
 
 	write(t, "dogtag.toml", "version = 1\n[[keep]]\npath = \"routes/**\"\nwhy = \"The router decides.\"\n")
 	write(t, "read.go", "")
@@ -145,11 +146,23 @@ Not counted: 2 files whose ending no listed language has
 2 names to change, by folder:
   1 of 1  src
   1 of 1  src/deep
-`, "", "coverage")
-	try(t, 0, `{"names":6,"follow":3,"tagged":1,"kept":1,"wrong":2,"other":2,"folders":[{"path":"src","names":1,"wrong":1},{"path":"src/deep","names":1,"wrong":1}]}`+"\n", "", "coverage", "--json")
+`, "", "cov")
+	try(t, 0, `{"names":6,"follow":3,"tagged":1,"kept":1,"wrong":2,"other":2,"folders":[{"path":"src","names":1,"wrong":1},{"path":"src/deep","names":1,"wrong":1}]}`+"\n", "", "cov", "--json")
 
 	write(t, "dogtag.toml", "version = 2\n")
-	try(t, 2, "", "dogtag: dogtag.toml: it has version 2, and dogtag reads version 1\nnext: fix dogtag.toml, then run dogtag again\n", "coverage")
+	try(t, 2, "", "dogtag: dogtag.toml: it has version 2, and dogtag reads version 1\nnext: fix dogtag.toml, then run dogtag again\n", "cov")
+}
+
+func TestCoverageByItsWholeWord(t *testing.T) {
+	repository(t)
+	write(t, "read.go", "")
+	gitDo(t, "add", ".")
+	for _, more := range [][]string{nil, {"--json"}} {
+		var short, whole, bad bytes.Buffer
+		if code := Run(append([]string{"cov"}, more...), &short, &bad) + Run(append([]string{"coverage"}, more...), &whole, &bad); code != 0 || short.Len() == 0 || short.String() != whole.String() || bad.Len() != 0 {
+			t.Errorf("%q: exits %d, cov prints %q, coverage %q, stderr %q", more, code, short.String(), whole.String(), bad.String())
+		}
+	}
 }
 
 func TestCoverageAsJSONHoldsEveryFolder(t *testing.T) {
@@ -161,16 +174,16 @@ func TestCoverageAsJSONHoldsEveryFolder(t *testing.T) {
 		want = append(want, `{"path":"`+folder+`","names":1,"wrong":1}`)
 	}
 	gitDo(t, "add", ".")
-	try(t, 0, `{"names":12,"follow":0,"tagged":0,"kept":0,"wrong":12,"other":0,"folders":[`+strings.Join(want, ",")+"]}\n", "", "coverage", "--json")
+	try(t, 0, `{"names":12,"follow":0,"tagged":0,"kept":0,"wrong":12,"other":0,"folders":[`+strings.Join(want, ",")+"]}\n", "", "cov", "--json")
 }
 
 func TestCoverageThatCannotBePrintedExits2(t *testing.T) {
 	repository(t)
 	write(t, "read.go", "")
 	gitDo(t, "add", ".")
-	for _, args := range [][]string{{"coverage"}, {"coverage", "--json"}} {
+	for _, args := range [][]string{{"cov"}, {"cov", "--json"}} {
 		var bad bytes.Buffer
-		if code := Run(args, fullDisk{}, &bad); code != 2 || bad.String() != "dogtag: coverage: no space left on device\nnext: mend what the line above names, then run dogtag coverage again\n" {
+		if code := Run(args, fullDisk{}, &bad); code != 2 || bad.String() != "dogtag: coverage: no space left on device\nnext: mend what the line above names, then run dogtag cov again\n" {
 			t.Errorf("%q: exit %d, stderr %q", args, code, bad.String())
 		}
 	}
@@ -182,7 +195,7 @@ func TestCoverageOutsideARepository(t *testing.T) {
 	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(t.TempDir()))
 	t.Setenv("LC_ALL", "C")
 	var out, bad bytes.Buffer
-	if code := Run([]string{"coverage", "--json"}, &out, &bad); code != 2 || out.Len() != 0 || !strings.HasPrefix(bad.String(), "dogtag: git: fatal: not a git repository") {
+	if code := Run([]string{"cov", "--json"}, &out, &bad); code != 2 || out.Len() != 0 || !strings.HasPrefix(bad.String(), "dogtag: git: fatal: not a git repository") {
 		t.Errorf("exit %d, stdout %q, stderr %q", code, out.String(), bad.String())
 	}
 }

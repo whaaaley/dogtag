@@ -20,4 +20,6 @@ Read a name before opening the file, and hold the tag's promise when you change 
 Follow the `next:` line when dogtag refuses a name, and change every import with it
 Read exit 1 as names to change, and exit 2 as a bad argument, `dogtag.toml` or a missing Git repository
 
+Run `dogtag cov` at the project's root to see how many names follow and which folders to change first
+
 Add a tag to `dogtag.toml` only when several files share a promise that a check can hold, and write that promise there

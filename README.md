@@ -39,7 +39,7 @@ dogtag read_hot_edge.go
 # prints nothing and exits 0
 ```
 
-At the root of a Git repository, `dogtag` alone checks the name of every file Git tracks.
+At the root of a Git repository, `dogtag` alone checks the name of every file Git tracks, and `dogtag cov` prints how many of them follow the standard.
 
 ### Check every commit
 
@@ -73,7 +73,7 @@ SYNOPSIS
     dogtag
     dogtag --staged
     dogtag <path>...
-    dogtag coverage [--json]
+    dogtag cov [--json]
     dogtag --version
     dogtag help
 
@@ -91,14 +91,14 @@ OPTIONS
 
     <path>...
         Check these names, whether or not such files exist. A file
-        called coverage or help is checked as ./coverage or ./help.
+        called cov or help is checked as ./cov or ./help.
 
-    coverage
+    cov, coverage
         Print how many of the names follow the standard, and the
         folders with the most names to change. Run it at the project's
         root, where dogtag.toml is.
 
-    coverage --json
+    cov --json
         Print the same counts as one line of JSON.
 
     --version, -v
@@ -146,7 +146,7 @@ Below a folder called `edges`, `clients`, `consumers`, `scheduled` or `workflows
 
 ### Coverage
 
-`dogtag coverage` says how much of a project follows the standard, here for a made-up one:
+`dogtag cov` says how much of a project follows the standard, here for a made-up one:
 
 ```
 87% of 412 names follow the standard (359 of 412)
@@ -172,7 +172,7 @@ Not counted: 96 files whose ending no listed language has
 
 It exits 0 whatever the share is. To see what is wrong with each name to change, run `dogtag`.
 
-`dogtag coverage --json` prints one line, with every folder that has a name to change:
+`dogtag cov --json` prints one line, with every folder that has a name to change:
 
 ```json
 {"names":412,"follow":359,"tagged":112,"kept":4,"wrong":49,"other":96,"folders":[{"path":"src/routes","names":60,"wrong":31},{"path":"src/edges","names":30,"wrong":12},{"path":"src","names":41,"wrong":6}]}
@@ -304,7 +304,7 @@ names/                        the check of one name, which other programs can im
 src/
   cli/                        the command, its usage page and its exit codes
   settings/                   dogtag.toml
-  coverage/                   the counts of dogtag coverage
+  coverage/                   the counts of dogtag cov
 docs/
   specification.md            Conventional Files, with its grammar
 site/                         writes the website from the specification and its own page on dogtag
