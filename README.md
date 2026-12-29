@@ -264,7 +264,7 @@ It refuses to start while the one-minute load is above 1.5, unless `BENCH_ANY_LO
 Each tool checks a tree of TypeScript files 40 times, after rounds that are not counted.
 The median for 100,000 files is 97 ms for dogtag and 352 ms for ls-lint, and for 1,000 files 4.2 ms and 5.7 ms.
 
-Both hold the same rules there: the tags of the standard, up to three in a name, in their order.
+Both hold the same rules there: the standard's tags, in their order.
 Ls-lint reads them from an `.ls-lint.yml` with one line for each right ending, which `bench/tree` writes from dogtag's list.
 Each of those lines holds ls-lint's own `lowercase` rule, one of its cheapest, since ls-lint needs a rule for each ending.
 Before the timing starts, both must pass every name in the two trees and refuse all 5,896 wrong ones in a third, and a timed run that fails ends the benchmark.
