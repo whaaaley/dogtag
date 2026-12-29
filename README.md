@@ -309,7 +309,7 @@ Code in a hot file runs often, so it makes no new memory and waits for nothing.
 
 [Alint](https://github.com/asamarts/alint), [ast-grep](https://ast-grep.github.io) and, for JavaScript and TypeScript, [ESLint](https://eslint.org) pick files by name in their rules too.
 
-## Compared with other tools
+## Compared with others
 
 The tools [ls-lint](https://ls-lint.org) and [eslint-plugin-check-file](https://github.com/dukeluo/eslint-plugin-check-file) check file names too, against patterns each project writes itself:
 
