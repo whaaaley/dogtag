@@ -22,11 +22,10 @@ Git now refuses a commit that adds, copies or renames a file to a wrong name. Fi
 
 ## Rename the old files
 
-`dogtag cov` lists the folders with the most work first. Then see what is wrong in one of them:
+`dogtag cov` lists the folders with the most work first. Then see what is wrong in one of them, still from the project's root, where `dogtag.toml` is:
 
 ```sh
-cd src/routes
-dogtag
+dogtag 2>&1 | grep -A 1 "src/routes/"
 ```
 
 Rename with your editor, which also changes the imports. Dogtag renames nothing.

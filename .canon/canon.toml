@@ -1,7 +1,7 @@
 version = 4
 gitignore = true
 ignore = [".git/**", ".saga/**", "PLAN.md", "TODO.md"]
-uses = [".canon-shared/go.toml", ".canon-shared/edge-go.toml", ".canon-shared/hot-go.toml", ".canon-shared/endings.toml", ".canon-shared/shell.toml", ".canon-shared/workflow.toml", ".canon-shared/docs.toml", ".canon-shared/readme.toml"]
+uses = [".canon-shared/go.toml", ".canon-shared/edge-go.toml", ".canon-shared/hot-go.toml", ".canon-shared/endings.toml", ".canon-shared/shell.toml", ".canon-shared/workflow.toml", ".canon-shared/docs.toml", ".canon-shared/docs-lengths.toml", ".canon-shared/readme.toml"]
 
 [keys]
 
@@ -43,4 +43,25 @@ claims = [
 ]
 why = """
 Dogtag keeps the promise it checks: a file without a tag reaches nothing outside, and what reads files or starts Git is named edge.
+"""
+
+[[skip]]
+rule = "No page has a long block of text"
+paths = ["docs/specification.md"]
+why = """
+The specification is also the website and stays whole.
+"""
+
+[[skip]]
+rule = "No part of a page is long"
+paths = ["docs/specification.md"]
+why = """
+The specification is also the website and stays whole.
+"""
+
+[[skip]]
+rule = "No list is long"
+paths = ["docs/specification.md"]
+why = """
+The specification is also the website and stays whole.
 """
