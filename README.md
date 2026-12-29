@@ -53,6 +53,8 @@ exec go run github.com/whaaaley/dogtag@latest --staged
 Then run `git config core.hooksPath .hooks` in each clone.
 Only added, copied and renamed files are checked there, so a project can start today and rename its older files when it likes.
 
+[Start here](docs/start.md) goes on from there, and leads to everything else dogtag can do.
+
 ## Background
 
 A coding agent sees a file's name long before its code, and often instead of it.
@@ -188,26 +190,9 @@ Not counted: 96 files whose ending no listed language has
    6 of 41  src
 ```
 
-- It looks at every file Git tracks in the current folder and below, so run it at the project's root.
-- The percent is of the files whose ending a listed language has. The others, such as a `.md` file, are in no percentage. Their number stands on a line below.
-- **A name follows** when dogtag finds no fault in it or in the folders above it. A name that `dogtag.toml` keeps despite its fault doesn't, so keeping one never raises the share.
-- **It carries a tag** when one of the standard's or the project's own tags stands in the file's own name. A free word below `edges` is no tag.
-- Whether a file needs a tag depends on what is in it, which dogtag never reads.
-- Percents are rounded down, so 100% means every name.
-- A folder's row counts only the files right in it. Folders with the most names to change come first, then the smaller folder, then by path. After ten rows, one line stands for the rest.
-- The line on kept names, the one on files not counted and the list are left out when their number is 0. The line on tags is left out when no name follows, and ends after its counts when every name has one.
-- When no name counts, the first line is `No file here has an ending a listed language has`.
-
-It exits 0 whatever the share is. To see what is wrong with each name to change, run `dogtag`.
-
-`dogtag cov --json` prints one line, with every folder that has a name to change:
-
-```json
-{"names":412,"follow":359,"tagged":112,"kept":4,"wrong":49,"other":96,"folders":[{"path":"src/routes","names":60,"wrong":31},{"path":"src/edges","names":30,"wrong":12},{"path":"src","names":41,"wrong":6}]}
-```
-
-`names` is `follow`, `kept` and `wrong` together, and `other` counts the files whose ending no listed language has.
-JSON can't hold a folder name that is not valid UTF-8, so dogtag refuses one there and exits 2.
+The percent is of the files whose ending a listed language has, and it exits 0 whatever the share is.
+To see what is wrong with each name to change, run `dogtag`.
+[What dogtag cov counts](docs/reference.md#what-dogtag-cov-counts) says how each number is made, and shows `dogtag cov --json`.
 
 ### dogtag.toml
 
@@ -234,26 +219,14 @@ path = "src/routes/**"
 why = "The router reads the address from the file's name."
 ```
 
-- `languages` are `go`, `rust`, `c`, `python`, `ruby` and `typescript`, which also covers JavaScript and Vue. Without it the tag is for every language.
-- `place` is one of `hot`, `edge`, `holds`, `runs`, `purpose`, `build`, `system`, `processor` and `test`, in that order in a name. Without it the tag says what the file `holds`.
-- `[separators]` can't change Go's `_`, since Go itself reads `_test.go`.
-- In a `path`, `*` stands for any characters but `/`, and `**` for any characters at all. It is matched against the whole path from the current folder.
-
-Dogtag refuses a file with another version, an unknown key, another separator for Go, a tag without a promise or with a name the standard already has, or a `keep` without its `why`, and exits 2.
+[Change the rules for a project](docs/change-the-rules.md) shows each part, and [the reference](docs/reference.md#dogtagtoml) lists every key.
 
 ## Performance
 
 Dogtag reads its list and settings once, asks Git once for the files, and opens none of them.
 
-`scripts/bench` times dogtag's newest tag against [ls-lint](https://ls-lint.org):
-
-```sh
-scripts/bench
-```
-
-It installs ls-lint with Go, and needs [hyperfine](https://github.com/sharkdp/hyperfine) and GNU time, which macOS names `gtime`.
-It refuses to start while the one-minute load is above 1.5, unless `BENCH_ANY_LOAD=1` is set.
-`results.json` and `results-small.json` hold the measurements of dogtag v0.1.5 and ls-lint v2.3.2, with the load and the number of files and of wrong names.
+[Run the benchmarks](docs/run-the-benchmarks.md) explains how to time dogtag against [ls-lint](https://ls-lint.org) yourself.
+`results.json` and `results-small.json` hold the measurements of dogtag v0.1.5 and ls-lint v2.3.2, with the load and the number of files.
 
 ### Time
 
@@ -327,36 +300,41 @@ The two work side by side, on the same files and in the same hook.
 ## Project structure
 
 ```
-main.go             entry point
-names/              the check of one name, which other programs can import
-  standard.json     the tags, places, languages and folders, the one file they come from
+main.go                  entry point
+names/                   the check of one name, which other programs can import
+  standard.json          the tags, places, languages and folders, the one file they come from
 src/
-  cli/              the command, its usage page and its exit codes
-  settings/         dogtag.toml
-  coverage/         the counts of dogtag cov
+  cli/                   the command, its usage page and its exit codes
+  settings/              dogtag.toml
+  coverage/              the counts of dogtag cov
 docs/
-  specification.md  Conventional Files, with its grammar
-site/               writes the website from the specification and its own page on dogtag
-assets/             README header graphic, for a dark and a light page
-SKILL.md            rules for coding agents that name files
-AGENTS.md           links to this README, for coding agents
-CLAUDE.md           links to this README, for Claude Code
-.canon/             dogtag's rules, checked by canon
-.canon-shared/      the canon rules shared word for word with the sibling projects
-.hooks/             the maintainer's Git hooks
-.parity/            which files dogtag keeps in step with its sibling projects
-countersign.toml    the checks and hooks only the maintainer may approve changes to
-.gitattributes      checks every text file out with LF line endings, on every platform
-results.json        benchmark measurements for 100,000 files
-results-small.json  the same for 1,000 files
-results-*.svg       the charts above
-bench/              the programs scripts/bench times the two tools with
+  start.md               a first name, and how to read one
+  add-to-a-project.md    the hook, old files and CI
+  change-the-rules.md    dogtag.toml
+  specification.md       Conventional Files, with its grammar
+  reference.md           commands, what is refused, and coverage
+  run-the-benchmarks.md  the comparison with ls-lint
+site/                    writes the website from the specification and its own page on dogtag
+assets/                  README header graphic, for a dark and a light page
+SKILL.md                 rules for coding agents that name files
+AGENTS.md                links to this README, for coding agents
+CLAUDE.md                links to this README, for Claude Code
+.canon/                  dogtag's rules, checked by canon
+.canon-shared/           the canon rules shared word for word with the sibling projects
+.hooks/                  the maintainer's Git hooks
+.parity/                 which files dogtag keeps in step with its sibling projects
+countersign.toml         the checks and hooks only the maintainer may approve changes to
+.gitattributes           checks every text file out with LF line endings, on every platform
+results.json             benchmark measurements for 100,000 files
+results-small.json       the same for 1,000 files
+results-*.svg            the charts above
+bench/                   the programs scripts/bench times the two tools with
 scripts/
-  bench             times dogtag against ls-lint
-  check             runs the lint, test and rule checks
-  loc.sh            draws results-size.svg
-  share.sh          draws the pictures a link to the website shows
-.github/workflows/  the checks, the release once they pass, and the website
+  bench                  times dogtag against ls-lint
+  check                  runs the lint, test and rule checks
+  loc.sh                 draws results-size.svg
+  share.sh               draws the pictures a link to the website shows
+.github/workflows/       the checks, the release once they pass, and the website
 ```
 
 ## Testing instructions

@@ -1,4 +1,10 @@
 [files]
+[files.".canon-shared/docs-lengths.toml"]
+
+[[files.".canon-shared/docs-lengths.toml".file]]
+why = "The specification is also the website and stays whole, and the rule on lengths can't leave one page out."
+verdict = "project"
+behavior = "which lengths canon check holds dogtag's docs to"
 [files.".canon-shared/owner.toml"]
 
 [[files.".canon-shared/owner.toml".file]]
