@@ -60,7 +60,7 @@ A folder may have any name. A few names have a place:
 
 ## dogtag.toml
 
-Dogtag reads it from the current folder. [Change the rules for a project](change-the-rules.md) shows each part.
+Dogtag reads the nearest one, from the current folder up to the repository's root. Outside a repository, only the current folder counts. [Change the rules for a project](change-the-rules.md) shows each part.
 
 | Key | Holds |
 | --- | --- |
@@ -71,6 +71,7 @@ Dogtag reads it from the current folder. [Change the rules for a project](change
 | `separators` | an ending, and `.` or `_` |
 | `keep.path`, `keep.why` | names that stay, and the reason; both needed |
 
+A `path` starts in the folder where the file is.
 The places, in their order: `hot`, `edge`, `holds`, `runs`, `purpose`, `build`, `system`, `processor`, `test`.
 
 Any other key is refused. So is a tag the standard already has, and another separator for Go.

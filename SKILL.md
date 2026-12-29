@@ -7,7 +7,7 @@ Name a file `<name>[<separator><tag>]...<ending>`, such as `read_hot_edge.go` or
 The separator is `_` in Go, Rust, C, Python and Ruby, and `.` in TypeScript, JavaScript and Vue
 
 Take tags only from [the specification](docs/specification.md) and the project's `dogtag.toml`, in the specification's order
-Read `dogtag.toml` first when there is one, since it may add tags, change a separator or keep names as they are
+Read the nearest `dogtag.toml` first, from your folder up to the root, since it may add tags, change a separator or keep names as they are
 
 Give a tag only when the file keeps its promise: `hot` wastes nothing, `edge` reaches outside and decides nothing, and `test` alone touches nothing outside
 A test that uses files, a database or a program is `integration` before `test`

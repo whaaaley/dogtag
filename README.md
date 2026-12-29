@@ -99,7 +99,7 @@ OPTIONS
     cov, coverage
         Print how many of the names follow the standard, and the
         folders with the most names to change. Run it at the project's
-        root, where dogtag.toml is.
+        root to count every file.
 
     cov --json
         Print the same counts as one line of JSON.
@@ -121,6 +121,8 @@ EXIT STATUS
 FILES
     ./dogtag.toml
         Optional: version = 1, tags, separators and names to keep.
+        The nearest one counts, from the current folder up to the
+        repository's root.
 ```
 
 ## What it does
@@ -196,7 +198,7 @@ To see what is wrong with each name to change, run `dogtag`.
 
 ### dogtag.toml
 
-Dogtag reads `dogtag.toml` from the current folder, which in a hook is the repository's root.
+Dogtag reads the nearest `dogtag.toml`, from the current folder up to the repository's root.
 The file is optional, and so is every part but `version`:
 
 ```toml

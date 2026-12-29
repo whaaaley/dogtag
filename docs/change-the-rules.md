@@ -2,7 +2,7 @@
 
 [Start here](start.md)
 
-Put `dogtag.toml` in your repository's root. It always starts with its version.
+Put `dogtag.toml` in your repository's root. It counts in every folder below, up to one with a `dogtag.toml` of its own. It always starts with its version.
 
 ## Add a tag of your own
 
@@ -31,7 +31,7 @@ path = "src/routes/**"
 why = "The router reads the address from the file's name."
 ```
 
-`*` stands for any characters but `/`, and `**` for any at all. So `tools/*` keeps the files right in `tools`, and `tools/**` all below it.
+The path starts in the folder of `dogtag.toml`. `*` stands for any characters but `/`, and `**` for any at all. So `tools/*` keeps the files right in `tools`, and `tools/**` all below it.
 
 This also keeps the folders of such a file. `dogtag cov` still counts a wrong name as not following, and says how many you keep.
 

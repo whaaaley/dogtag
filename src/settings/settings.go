@@ -19,6 +19,8 @@ import (
 type Settings struct {
 	// Below leads from the root of the project to the folder that the paths start in, and is empty at the root.
 	Below string
+	// Back leads from the folder of the settings to the one that the paths start in. When they are the same it is empty or ".".
+	Back string
 
 	list *names.List
 	keep []*regexp.Regexp
@@ -151,8 +153,11 @@ func (s *Settings) read(file string) (tags []string, wrong []*names.Failure) {
 	return tags, wrong
 }
 
-func (s *Settings) keeps(path string) bool {
-	return slices.ContainsFunc(s.keep, func(keep *regexp.Regexp) bool { return keep.MatchString(path) })
+func (s *Settings) keeps(file string) bool {
+	if s.Back != "" && !filepath.IsAbs(file) {
+		file = path.Join(s.Back, file)
+	}
+	return slices.ContainsFunc(s.keep, func(keep *regexp.Regexp) bool { return keep.MatchString(file) })
 }
 
 // Verdict is what one name says. Only one of Other, Follows, Kept and Wrong is true.

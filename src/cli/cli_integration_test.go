@@ -411,6 +411,43 @@ func TestSettings(t *testing.T) {
 	}
 }
 
+// The settings of a project count in each folder of it. The nearest file does, from the folder dogtag runs in up to the root.
+func TestSettingsBelowTheRoot(t *testing.T) {
+	repository(t)
+	write(t, "dogtag.toml", "version = 1\n[[tag]]\nname = \"check\"\npromise = \"Looks for one mistake.\"\n[[keep]]\npath = \"src/routes/**\"\nwhy = \"The router reads them.\"\n")
+	for _, path := range []string{"src/routes/a.utils.ts", "src/other/b.utils.ts", "src/other/loops.check.ts"} {
+		write(t, path, "")
+	}
+	gitDo(t, "add", ".")
+	other := "dogtag: b.utils.ts: \"utils\" is not a tag\nnext: name it bUtils.ts, or say better what it does\n"
+	t.Chdir("src/routes")
+	try(t, 0, "", "")
+	try(t, 0, "", "", "--staged")
+	try(t, 0, "", "", "a.utils.ts", "../routes/a.utils.ts")
+	t.Chdir("../other")
+	try(t, 1, "", other)
+	try(t, 0, "", "", "../routes/a.utils.ts")
+	write(t, "dogtag.toml", "version = 1\n[[keep]]\npath = \"b.*\"\nwhy = \"Another tool names it.\"\n")
+	try(t, 0, "", "", "b.utils.ts")
+	try(t, 1, "", "dogtag: loops.check.ts: \"check\" is not a tag\nnext: name it loopsCheck.ts, or say better what it does\n", "loops.check.ts")
+	t.Chdir("../routes")
+	write(t, "../../dogtag.toml", "version = 2\n")
+	try(t, 2, "", "dogtag: ../../dogtag.toml: it has version 2, and dogtag reads version 1\nnext: fix ../../dogtag.toml, then run dogtag again\n")
+}
+
+// A file above the repository is another project's.
+func TestSettingsAboveTheRootDoNotCount(t *testing.T) {
+	alone(t)
+	t.Chdir(t.TempDir())
+	write(t, "dogtag.toml", "version = 2\n")
+	write(t, "app/src/read.go", "")
+	t.Chdir("app")
+	gitDo(t, "init", "-q")
+	try(t, 0, "", "", "src/read.go")
+	t.Chdir("src")
+	try(t, 0, "", "", "read.go")
+}
+
 func TestWithoutGit(t *testing.T) {
 	t.Chdir(t.TempDir())
 	t.Setenv("PATH", "")

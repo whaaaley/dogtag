@@ -44,7 +44,7 @@ OPTIONS
     cov, coverage
         Print how many of the names follow the standard, and the
         folders with the most names to change. Run it at the project's
-        root, where dogtag.toml is.
+        root to count every file.
 
     cov --json
         Print the same counts as one line of JSON.
@@ -66,6 +66,8 @@ EXIT STATUS
 FILES
     ./dogtag.toml
         Optional: version = 1, tags, separators and names to keep.
+        The nearest one counts, from the current folder up to the
+        repository's root.
 `
 
 const settingsFile = "dogtag.toml"
@@ -122,15 +124,15 @@ func Run(args []string, stdout, stderr io.Writer) int {
 			paths[i] = filepath.ToSlash(filepath.Clean(short))
 		}
 	}
-	text, err := readSettings(settingsFile)
+	text, file, back, err := at.readSettings()
 	if err != nil {
-		return stop(err.Error(), "make "+settingsFile+" a file that can be read, then run dogtag again")
+		return stop(err.Error(), "make "+file+" a file that can be read, then run dogtag again")
 	}
 	rules, err := settings.Read(text)
 	if err != nil {
-		return stop(settingsFile+": "+err.Error(), "fix "+settingsFile+", then run dogtag again")
+		return stop(file+": "+err.Error(), "fix "+file+", then run dogtag again")
 	}
-	rules.Below = at.below
+	rules.Below, rules.Back = at.below, back
 	if covering {
 		if err := printCoverage(stdout, coverage.Of(paths, rules), len(args) == 2); err != nil {
 			return stop("coverage: "+err.Error(), "mend what the line above names, then run dogtag cov again")

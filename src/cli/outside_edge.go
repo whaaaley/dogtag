@@ -10,13 +10,25 @@ import (
 	"strings"
 )
 
-// readSettings gives nil when there is no such file.
-func readSettings(path string) ([]byte, error) {
-	text, err := os.ReadFile(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
+// readSettings reads the nearest dogtag.toml, from the current folder up to the root. It gives the way to it from here, and the way back from its folder.
+// Without one it gives no text.
+func (p place) readSettings() (text []byte, file, back string, err error) {
+	for folder := p.here; ; folder = filepath.Dir(folder) {
+		if back, err = filepath.Rel(folder, p.here); err != nil {
+			return nil, settingsFile, "", err
+		}
+		if file, err = filepath.Rel(p.here, filepath.Join(folder, settingsFile)); err != nil {
+			return nil, settingsFile, "", err
+		}
+		text, err = os.ReadFile(file)
+		if err != nil && errors.Is(err, fs.ErrNotExist) && folder != p.root {
+			continue
+		}
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, settingsFile, "", nil
+		}
+		return text, filepath.ToSlash(file), filepath.ToSlash(back), err
 	}
-	return text, err
 }
 
 func isFolder(path string) bool {
