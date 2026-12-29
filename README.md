@@ -228,7 +228,7 @@ why = "The router reads the address from the file's name."
 Dogtag reads its list and settings once, asks Git once for the files, and opens none of them.
 
 [Run the benchmarks](docs/run-the-benchmarks.md) explains how to time dogtag against [ls-lint](https://ls-lint.org) yourself.
-`results.json` and `results-small.json` hold the measurements of dogtag v0.1.5 and ls-lint v2.3.2, with the load and the number of files.
+`results.json` and `results-small.json` hold the measurements of December 27, 2026, of dogtag v0.1.5 and ls-lint v2.3.2, with the load each time.
 
 ### Time
 
