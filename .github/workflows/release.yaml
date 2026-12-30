@@ -51,3 +51,48 @@ jobs:
 
     outputs:
       tag: ${{ steps.create.outputs.tag }}
+
+  # One machine builds all five, since dogtag is Go alone and needs no other system's compiler.
+  programs:
+    name: Programs
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # The commit the checks ran on, which cadence tagged; a bare tag name could match a branch first.
+          ref: ${{ github.sha }}
+          # Go reads the version from the tag, so the clone needs the tags.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Build for each system
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          scripts/programs "$RUNNER_TEMP/programs"
+          test "$("$RUNNER_TEMP/programs/dogtag-linux-amd64" --version)" = "dogtag $TAG"
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}
+          REPO: ${{ github.repository }}
+        # A rerun skips a program the release already holds, and replaces one whose upload never finished.
+        run: |
+          cd "$RUNNER_TEMP/programs"
+          for file in *; do
+            state=$(gh release view "$TAG" --repo "$REPO" --json assets --jq ".assets[] | select(.name == \"$file\") | .state")
+            if [ "$state" = uploaded ]; then continue; fi
+            if [ -n "$state" ]; then gh release delete-asset "$TAG" "$file" --repo "$REPO" --yes; fi
+            gh release upload "$TAG" "$file" --repo "$REPO"
+          done

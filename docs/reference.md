@@ -107,6 +107,10 @@ With `cov --json`, a folder name that isn't valid UTF-8 gives 2, since JSON can'
 
 ## Common problems
 
+**macOS won't open a downloaded dogtag.** It blocks a program that isn't signed until you choose **Open Anyway**, once, in System Settings under [Privacy & Security](https://support.apple.com/guide/mac-help/mh40617/mac).
+
+**Windows says it protected your PC.** Choose **Run anyway**, again for each new version. A company's policy [can block that choice](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
+
 **The hook doesn't run.** Git reads `core.hooksPath` from each clone's own settings. Run `git config core.hooksPath .hooks` there, and make the hook executable.
 
 **A folder means something else here.** Your `tools` may hold loose files. Rename the folder, or [keep its files](change-the-rules.md#keep-a-name) with `path = "tools/*"`.

@@ -8,7 +8,7 @@ Save this as `.hooks/pre-commit`:
 
 ```sh
 #!/bin/sh
-exec go run github.com/whaaaley/dogtag@latest --staged
+exec dogtag --staged
 ```
 
 Then let Git use it. Each clone needs this once:

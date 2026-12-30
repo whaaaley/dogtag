@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Builds dogtag for each system its releases offer, into the folder named by the first argument.
+# The folder stands outside the clone, since Go marks a version as +dirty once the clone holds a file Git doesn't know.
+[ $# -eq 1 ] || { echo "usage: scripts/programs <folder>" >&2; exit 2; }
+mkdir -p "$1"
+out=$(cd "$1" && pwd)
+cd "$(dirname "$0")/.."
+
+build() {
+  CGO_ENABLED=0 GOOS=$1 GOARCH=$2 go build -trimpath -o "$out/dogtag-$1-$2${3:-}" .
+}
+
+build linux amd64
+build linux arm64
+build darwin arm64
+build darwin amd64
+build windows amd64 .exe

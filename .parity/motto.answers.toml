@@ -27,6 +27,11 @@ behavior = "which released version of the tool checks or releases the project"
 why = "A new project starts at the newest release of each tool, and motto moves its pins with its own next release."
 verdict = "project"
 behavior = "which released version of the tool checks or releases the project"
+
+[[files.".github/workflows/release.yaml".555c7f72750e]]
+why = "Dogtag offers ready programs to people without Go, and motto is installed with go install."
+verdict = "project"
+behavior = "dogtag's release carries programs"
 [files.".hooks/commit-msg"]
 
 [[files.".hooks/commit-msg".7ee80bfd8678]]

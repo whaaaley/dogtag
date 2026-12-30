@@ -28,6 +28,18 @@ dogtag --version
 
 If the second line says `command not found`, add Go's bin folder, usually `~/go/bin`, to your `PATH`.
 
+#### Without Go
+
+[Download dogtag](https://github.com/whaaaley/dogtag/releases/latest) for your system. These programs are [unsigned](docs/reference.md#common-problems).
+
+Rename it `dogtag` (`dogtag.exe` on Windows). On Linux and Mac, run:
+
+```sh
+chmod +x dogtag
+```
+
+Move it to a folder on your `PATH`.
+
 ### First run
 
 ```sh
@@ -47,7 +59,7 @@ To check each new file as it is committed, write this as `.hooks/pre-commit`, an
 
 ```sh
 #!/bin/sh
-exec go run github.com/whaaaley/dogtag@latest --staged
+exec dogtag --staged
 ```
 
 Then run `git config core.hooksPath .hooks` in each clone.
@@ -335,6 +347,7 @@ scripts/
   bench                  times dogtag against ls-lint
   check                  runs the lint, test and rule checks
   loc.sh                 draws results-size.svg
+  programs               builds dogtag for each system a release offers
   share.sh               draws the pictures a link to the website shows
 .github/workflows/       the checks, the release once they pass, and the website
 ```
@@ -361,7 +374,7 @@ A GitHub page passes with a description of 115 to 140 characters, a website, at 
 
 ## Releases
 
-Each push to `main` runs `.github/workflows/release.yaml`, which releases dogtag with [cadence](https://github.com/whaaaley/cadence), at the version the workflow pins, once the checks pass.
+Each push to `main` runs `.github/workflows/release.yaml`, which releases dogtag with [cadence](https://github.com/whaaaley/cadence), at the version the workflow pins, once the checks pass, and then adds the programs that `scripts/programs` builds.
 
 ## Code style
 
