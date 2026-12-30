@@ -244,9 +244,9 @@ Dogtag reads its list and settings once, asks Git once for the files, and opens 
 
 ### Time
 
-<img src="results-time.svg" width="100%" alt="Time of dogtag and ls-lint to check the names of 100,000 files">
+<img src="assets/results-time.svg" width="100%" alt="Time of dogtag and ls-lint to check the names of 100,000 files">
 
-<img src="results-time-small.svg" width="100%" alt="Time of dogtag and ls-lint to check the names of 1,000 files">
+<img src="assets/results-time-small.svg" width="100%" alt="Time of dogtag and ls-lint to check the names of 1,000 files">
 
 Each tool checks a tree of TypeScript files 40 times, after rounds that are not counted.
 The median for 100,000 files is 97 ms for dogtag and 352 ms for ls-lint, and for 1,000 files 4.2 ms and 5.7 ms.
@@ -260,7 +260,7 @@ Ls-lint is made for a handful of rules, such as kebab-case for each ending, and 
 
 ### Memory
 
-<img src="results-memory.svg" width="100%" alt="Peak memory of dogtag and ls-lint checking the names of 100,000 files">
+<img src="assets/results-memory.svg" width="100%" alt="Peak memory of dogtag and ls-lint checking the names of 100,000 files">
 
 Memory is the peak of the largest process in one run.
 For 100,000 files dogtag uses more, 33.9 MiB against 12.2 MiB, since it holds Git's whole list at once.
@@ -268,7 +268,7 @@ For 1,000 files both use about the same, 7.2 MiB and 7.4 MiB.
 
 ### Size
 
-<img src="results-size.svg" width="100%" alt="Lines of code of dogtag and ls-lint">
+<img src="assets/results-size.svg" width="100%" alt="Lines of code of dogtag and ls-lint">
 
 The chart counts the Go code of both, program and tests apart, without blanks, comments or generated code.
 `scripts/loc.sh` draws it again from the tracked files.
@@ -329,7 +329,7 @@ docs/
   reference.md           commands, what is refused, and coverage
   run-the-benchmarks.md  the comparison with ls-lint
 site/                    writes the website from the specification and its own page on dogtag
-assets/                  README header graphic, for a dark and a light page
+assets/                  the README's header, for a dark and a light page, and the charts above
 SKILL.md                 rules for coding agents that name files
 AGENTS.md                links to this README, for coding agents
 CLAUDE.md                links to this README, for Claude Code
@@ -341,12 +341,11 @@ countersign.toml         the checks and hooks only the maintainer may approve ch
 .gitattributes           checks every text file out with LF line endings, on every platform
 results.json             benchmark measurements for 100,000 files
 results-small.json       the same for 1,000 files
-results-*.svg            the charts above
 bench/                   the programs scripts/bench times the two tools with
 scripts/
   bench                  times dogtag against ls-lint
   check                  runs the lint, test and rule checks
-  loc.sh                 draws results-size.svg
+  loc.sh                 draws assets/results-size.svg
   programs               builds dogtag for each system a release offers
   share.sh               draws the pictures a link to the website shows
 .github/workflows/       the checks, the release once they pass, and the website
@@ -366,7 +365,7 @@ go run ./site            # writes the website to site/dist
 ```
 
 `go test -fuzz FuzzCheck -fuzztime 1m ./names` tries names nobody thought of.
-When `lint` names `results-size.svg`, the chart shows another line count than the files have: `scripts/loc.sh` draws it again.
+When `lint` names `assets/results-size.svg`, the chart shows another line count than the files have: `scripts/loc.sh` draws it again.
 `lint` vets for Linux, macOS and Windows. `test` tries every combination of up to three tags with every separator against a second, plain check written from the grammar.
 The website opens from `site/dist` without a server. Its tests need Chrome or Chromium, to see that no label wraps.
 [Canon](https://github.com/whaaaley/canon) is a separate tool, and has to be installed.

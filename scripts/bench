@@ -56,11 +56,11 @@ echo "both refuse the same $wrong wrong names"
 for tree in small large; do
   files="1,000 files" count=1000
   [ "$tree" = small ] || { files="100,000 files"; count=100000; }
-  mkdir "$work/$tree-results"
+  mkdir -p "$work/$tree-results/assets"
   env -C "$work/$tree-results" "$work/bench" "${BENCH_RUNS:-40}" "$load" "$gnutime" "$work" "$work/$tree" \
     "Time to check the names of $files, median" "Peak memory of the largest process, $files, median" "$count" "$wrong" \
     dogtag "$tag" "$work/dogtag" ls-lint "v$lslint" "$work/ls_lint"
 done
 mv "$work/small-results/results.json" results-small.json
-mv "$work/small-results/results-time.svg" results-time-small.svg
-mv "$work/large-results/"* .
+mv "$work/small-results/assets/results-time.svg" assets/results-time-small.svg
+cp -r "$work/large-results/." .
