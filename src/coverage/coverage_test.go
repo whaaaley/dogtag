@@ -28,11 +28,11 @@ why = "The router decides."
 `,
 		"LICENSE", "docs/a.edge.hot.md",
 		"kept/a_edge_hot.go", "kept/b_hot.go",
-		"names.check.ts", "plain.go",
+		"names.check.ts", "plain.go", "read.go",
 		"src/edges/notes.db.ts",                  // db is a free word there, and no tag
 		"src/a_edge_hot.go", "src/a_edge_hot.go", // Git names a file in conflict once for each side
 	)
-	want := Count{Names: 6, Follow: 4, Tagged: 2, Kept: 1, Wrong: 1, Other: 2, Folders: []Folder{{Path: "src", Names: 1, Wrong: 1}}}
+	want := Count{Names: 7, Follow: 5, Tagged: 2, Kept: 1, Wrong: 1, Other: 2, Folders: []Folder{{Path: "src", Names: 1, Wrong: 1}}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got  %+v\nwant %+v", got, want)
 	}
