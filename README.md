@@ -270,7 +270,7 @@ For 1,000 files both use about the same, 7.2 MiB and 7.4 MiB.
 
 <img src="results-size.svg" width="100%" alt="Lines of code of dogtag and ls-lint">
 
-The chart counts the Go code of both, with tests but without blanks, comments or generated code.
+The chart counts the Go code of both, program and tests apart, without blanks, comments or generated code.
 `scripts/loc.sh` draws it again from the tracked files.
 
 ## Works well with
