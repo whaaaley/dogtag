@@ -134,7 +134,11 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		count = coverage.Of(names, rules)
 	} else {
 		for path := range names {
-			for _, failure := range rules.Check(path) {
+			_, failures, kept := rules.Judge(path)
+			if kept {
+				continue
+			}
+			for _, failure := range failures {
 				wrong = append(wrong, path+": "+failure.Reason, failure.Next)
 			}
 		}

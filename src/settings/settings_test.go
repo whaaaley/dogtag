@@ -42,7 +42,7 @@ why = "A generator writes them."
 		"src/routes/posts.$id.tsx": true, "src/routes/a/b/posts.$id.tsx": true, "src/routes.x.ts": false, "lib/src/routes/posts.$id.tsx": false,
 		"gen/api.test.go": true, "gen/deep/api.test.go": false, "gen/api_test_edge.go": false, "api.test.go": false,
 	} {
-		if wrong := s.Check(path); (len(wrong) == 0) != good {
+		if wrong := check(s, path); (len(wrong) == 0) != good {
 			t.Errorf("%s: want right %t, got %v", path, good, reasons(wrong))
 		}
 	}
@@ -53,7 +53,7 @@ func TestReadNothing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Check("read_hot_edge.go") != nil || s.Check("read_edge_hot.go") == nil {
+	if check(s, "read_hot_edge.go") != nil || check(s, "read_edge_hot.go") == nil {
 		t.Error("without settings the standard alone must hold")
 	}
 }
@@ -120,12 +120,9 @@ func TestFolders(t *testing.T) {
 		"core/read.go":           `the folder "core" stands outside src and lib`,
 		"src/core/read.go":       "",
 	} {
-		if got := reasons(s.Check(path)); got != want {
+		if got := reasons(check(s, path)); got != want {
 			t.Errorf("%s: got %s, want %s", path, got, want)
 		}
-	}
-	if s.Judge("docs/read.go") != (Verdict{Wrong: true}) || s.Judge("tools/read_hot.go") != (Verdict{Kept: true}) || s.Judge("src/core/read_hot.go") != (Verdict{Follows: true, Tagged: true}) {
-		t.Error("the verdict leaves the folders out")
 	}
 	// Paths start below the root, and the ones to keep are read from there on.
 	s.Below = "src/edges"
@@ -142,8 +139,16 @@ func TestFolders(t *testing.T) {
 		"../../../docs/a.go":    "",
 		filepath.ToSlash(whole): "",
 	} {
-		if got := reasons(s.Check(path)); got != want {
+		if got := reasons(check(s, path)); got != want {
 			t.Errorf("%s below src/edges: got %s, want %s", path, got, want)
 		}
 	}
+}
+
+// check gives what is wrong with a file that isn't one to keep.
+func check(s *Settings, path string) []*names.Failure {
+	if _, wrong, kept := s.Judge(path); !kept {
+		return wrong
+	}
+	return nil
 }

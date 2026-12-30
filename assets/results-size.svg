@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 72" role="img" aria-label="Lines of code: dogtag 1482 and 1579 of tests, ls-lint v2.3.2 1312 and 1290 of tests">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 72" role="img" aria-label="Lines of code: dogtag 1463 and 1582 of tests, ls-lint v2.3.2 1312 and 1290 of tests">
 <style>.label, .value, .title { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 } .tests { opacity: 0.45 }</style>
 <text x="0" y="16" class="title">Lines of code, program and then its tests, without blanks, comments or generated code</text>
 <text x="0" y="44" class="label">dogtag</text>
-<rect x="130" y="33" width="213.0" height="14" class="ours"/>
-<rect x="343.0" y="33" width="227.0" height="14" class="ours tests"/>
-<text x="720" y="44" text-anchor="end" class="value">1482 + 1579 tests</text>
+<rect x="130" y="33" width="211.4" height="14" class="ours"/>
+<rect x="341.4" y="33" width="228.6" height="14" class="ours tests"/>
+<text x="720" y="44" text-anchor="end" class="value">1463 + 1582 tests</text>
 <text x="0" y="66" class="label">ls-lint v2.3.2</text>
-<rect x="130" y="55" width="188.6" height="14" class="theirs"/>
-<rect x="318.6" y="55" width="185.4" height="14" class="theirs tests"/>
+<rect x="130" y="55" width="189.6" height="14" class="theirs"/>
+<rect x="319.6" y="55" width="186.4" height="14" class="theirs tests"/>
 <text x="720" y="66" text-anchor="end" class="value">1312 + 1290 tests</text>
 </svg>

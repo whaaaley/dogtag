@@ -108,52 +108,26 @@ func pattern(path string) *regexp.Regexp {
 	return regexp.MustCompile(`(?s)\A` + text + `\z`)
 }
 
-// Check gives what is wrong with the file at path, its name before its folders, and nothing for one to keep.
-func (s *Settings) Check(path string) []*names.Failure {
-	_, wrong := s.read(path)
-	if len(wrong) > 0 && s.keeps(path) {
-		return nil
-	}
-	return wrong
-}
+// Lists reports whether a listed language has the file's ending.
+func (s *Settings) Lists(file string) bool { return s.list.Lists(file) }
 
-// read gives the tags of a file and what is wrong with it, whether it is one to keep or not.
-func (s *Settings) read(file string) (tags []string, wrong []*names.Failure) {
-	if s.Below != "" && !filepath.IsAbs(file) {
-		file = path.Join(s.Below, file)
-	}
-	tags, name := s.list.Read(file)
-	for _, err := range []error{name, s.list.Place(file)} {
+// Judge gives the tags of a file and what is wrong with it, its name before its folders, and whether it is one to keep all the same.
+func (s *Settings) Judge(file string) (tags []string, wrong []*names.Failure, kept bool) {
+	tags, name := s.list.Read(from(s.Below, file))
+	for _, err := range []error{name, s.list.Place(from(s.Below, file))} {
 		var failure *names.Failure
 		if errors.As(err, &failure) {
 			wrong = append(wrong, failure)
 		}
 	}
-	return tags, wrong
+	kept = len(wrong) > 0 && slices.ContainsFunc(s.keep, func(keep *regexp.Regexp) bool { return keep.MatchString(from(s.Back, file)) })
+	return tags, wrong, kept
 }
 
-func (s *Settings) keeps(file string) bool {
-	if s.Back != "" && !filepath.IsAbs(file) {
-		file = path.Join(s.Back, file)
+// from leads a path on from another folder. A whole path stays as it is.
+func from(folder, file string) string {
+	if folder == "" || filepath.IsAbs(file) {
+		return file
 	}
-	return slices.ContainsFunc(s.keep, func(keep *regexp.Regexp) bool { return keep.MatchString(file) })
-}
-
-// Verdict is what one name says. Only one of Other, Follows, Kept and Wrong is true.
-type Verdict struct {
-	Other, Follows, Kept, Wrong bool
-	Tagged                      bool // it follows, and carries a tag of its own
-}
-
-// Judge gives the verdict on the name and folders of the file at path.
-func (s *Settings) Judge(path string) Verdict {
-	if !s.list.Lists(path) {
-		return Verdict{Other: true}
-	}
-	tags, wrong := s.read(path)
-	if len(wrong) == 0 {
-		return Verdict{Follows: true, Tagged: len(tags) > 0}
-	}
-	kept := s.keeps(path)
-	return Verdict{Kept: kept, Wrong: !kept}
+	return path.Join(folder, file)
 }

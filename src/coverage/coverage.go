@@ -40,29 +40,29 @@ func Of(paths iter.Seq[string], rules *settings.Settings) Count {
 			continue
 		}
 		last = file
-		verdict := rules.Judge(file)
-		if verdict.Other {
+		if !rules.Lists(file) {
 			count.Other++
 			continue
 		}
+		tags, wrong, kept := rules.Judge(file)
 		in := path.Dir(file)
 		folder := folders[in]
 		folder.Path = in
 		folder.Names++
 		count.Names++
-		if verdict.Tagged {
-			count.Tagged++
-		}
 		switch {
-		case verdict.Follows:
+		case len(wrong) == 0:
 			count.Follow++
-		case verdict.Kept:
+			if len(tags) > 0 {
+				count.Tagged++
+			}
+		case kept:
 			count.Kept++
 		default:
 			count.Wrong++
 			folder.Wrong++
 		}
-		folders[folder.Path] = folder
+		folders[in] = folder
 	}
 	count.Folders = slices.SortedFunc(maps.Values(folders), func(a, b Folder) int {
 		return cmp.Or(cmp.Compare(b.Wrong, a.Wrong), cmp.Compare(a.Names, b.Names), cmp.Compare(a.Path, b.Path))
