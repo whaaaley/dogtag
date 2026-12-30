@@ -8,8 +8,18 @@ import (
 	"github.com/whaaaley/dogtag/names"
 )
 
+// read gives the settings a text holds.
+func read(t *testing.T, text string) *Settings {
+	t.Helper()
+	s, err := Read([]byte(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
 func TestRead(t *testing.T) {
-	s, err := Read([]byte(`version = 1
+	s := read(t, `version = 1
 [[tag]]
 name = "check"
 promise = "Looks for one sort of mistake, and changes nothing."
@@ -26,10 +36,7 @@ why = "The router reads the address from the file's name."
 [[keep]]
 path = "gen/*.test.go"
 why = "A generator writes them."
-`))
-	if err != nil {
-		t.Fatal(err)
-	}
+`)
 	for path, good := range map[string]bool{
 		"loops.check.ts": true, "loops.check.rs": false, "loops.check.sample.ts": true, "loops.sample.check.ts": false, "loops.sample.rs": true, "read.test.rs": true, "read_test.rs": false,
 		"src/routes/posts.$id.tsx": true, "src/routes/a/b/posts.$id.tsx": true, "src/routes.x.ts": false, "lib/src/routes/posts.$id.tsx": false,
@@ -104,10 +111,7 @@ func reasons(wrong []*names.Failure) string {
 }
 
 func TestFolders(t *testing.T) {
-	s, err := Read([]byte("version = 1\n[[keep]]\npath = \"tools/*\"\nwhy = \"One package.\"\n"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	s := read(t, "version = 1\n[[keep]]\npath = \"tools/*\"\nwhy = \"One package.\"\n")
 	for path, want := range map[string]string{
 		"docs/read_edge_hot.go":  `"hot" comes before "edge"; "docs" holds no code`,
 		"docs/read.go":           `"docs" holds no code`,

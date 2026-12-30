@@ -45,20 +45,20 @@ func Of(paths iter.Seq[string], rules *settings.Settings) Count {
 			count.Other++
 			continue
 		}
-		folder := folders[path.Dir(file)]
-		folder.Path = path.Dir(file)
+		in := path.Dir(file)
+		folder := folders[in]
+		folder.Path = in
 		folder.Names++
 		count.Names++
-		if verdict.Follows {
-			count.Follow++
-		}
 		if verdict.Tagged {
 			count.Tagged++
 		}
-		if verdict.Kept {
+		switch {
+		case verdict.Follows:
+			count.Follow++
+		case verdict.Kept:
 			count.Kept++
-		}
-		if verdict.Wrong {
+		default:
 			count.Wrong++
 			folder.Wrong++
 		}

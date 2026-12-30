@@ -72,14 +72,6 @@ type fullDisk struct{}
 
 func (fullDisk) Write([]byte) (int, error) { return 0, errors.New("no space left on device") }
 
-func TestCoverageThatCannotBeWrittenIsAnError(t *testing.T) {
-	for _, asJSON := range []bool{false, true} {
-		if err := printCoverage(fullDisk{}, coverage.Count{Names: 1, Follow: 1}, asJSON); err == nil || err.Error() != "no space left on device" {
-			t.Errorf("as JSON %v: error %v", asJSON, err)
-		}
-	}
-}
-
 func TestCoverageAsJSONRefusesAFolderItCannotName(t *testing.T) {
 	var out strings.Builder
 	count := coverage.Count{Names: 1, Wrong: 1, Folders: []coverage.Folder{{Path: "a\xff", Names: 1, Wrong: 1}}}

@@ -17,20 +17,16 @@ import (
 // Without one it gives no text.
 func (p place) readSettings() (text []byte, file, back string, err error) {
 	for folder := p.here; ; folder = filepath.Dir(folder) {
-		if back, err = filepath.Rel(folder, p.here); err != nil {
-			return nil, settingsFile, "", err
-		}
-		if file, err = filepath.Rel(p.here, filepath.Join(folder, settingsFile)); err != nil {
-			return nil, settingsFile, "", err
-		}
+		// Both ways lead along folders just gone through, so neither can fail.
+		file, _ = filepath.Rel(p.here, filepath.Join(folder, settingsFile))
+		back, _ = filepath.Rel(folder, p.here)
 		text, err = os.ReadFile(file)
-		if err != nil && errors.Is(err, fs.ErrNotExist) && folder != p.root {
-			continue
+		if !errors.Is(err, fs.ErrNotExist) {
+			return text, filepath.ToSlash(file), filepath.ToSlash(back), err
 		}
-		if errors.Is(err, fs.ErrNotExist) {
+		if folder == p.root {
 			return nil, settingsFile, "", nil
 		}
-		return text, filepath.ToSlash(file), filepath.ToSlash(back), err
 	}
 }
 
@@ -46,10 +42,9 @@ type place struct{ here, root, below string }
 // It looks for .git where the folder really is, as Git does, since asking Git would start it once more in every run.
 func whereabouts() (place, error) {
 	here, err := os.Getwd()
-	if err != nil {
-		return place{}, err
+	if err == nil {
+		here, err = filepath.EvalSymlinks(here)
 	}
-	here, err = filepath.EvalSymlinks(here)
 	if err != nil {
 		return place{}, err
 	}

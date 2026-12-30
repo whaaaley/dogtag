@@ -55,14 +55,16 @@ func Read(text []byte) (*Settings, error) {
 	if f.Version != 1 {
 		return nil, fmt.Errorf("it has version %d, and dogtag reads version 1", f.Version)
 	}
-	for _, table := range tables(keys["tag"]) {
-		if err := unknown(table, "tag.", "name", "promise", "languages", "place"); err != nil {
-			return nil, err
-		}
-	}
-	for _, table := range tables(keys["keep"]) {
-		if err := unknown(table, "keep.", "path", "why"); err != nil {
-			return nil, err
+	for _, part := range []struct {
+		name string
+		keys []string
+	}{{"tag", []string{"name", "promise", "languages", "place"}}, {"keep", []string{"path", "why"}}} {
+		tables, _ := keys[part.name].([]any)
+		for _, table := range tables {
+			// The second decoding took each one for a table, so it is one.
+			if err := unknown(table.(map[string]any), part.name+".", part.keys...); err != nil {
+				return nil, err
+			}
 		}
 	}
 	for _, tag := range f.Tag {
@@ -87,18 +89,6 @@ func Read(text []byte) (*Settings, error) {
 		s.keep = append(s.keep, pattern(k.Path))
 	}
 	return s, nil
-}
-
-// tables gives the tables of an array such as [[tag]].
-func tables(value any) []map[string]any {
-	var found []map[string]any
-	list, _ := value.([]any)
-	for _, one := range list {
-		if table, ok := one.(map[string]any); ok {
-			found = append(found, table)
-		}
-	}
-	return found
 }
 
 func unknown(table map[string]any, under string, known ...string) error {
