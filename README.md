@@ -375,6 +375,7 @@ A GitHub page passes with a description of 115 to 140 characters, a website, at 
 ## Releases
 
 Each push to `main` runs `.github/workflows/release.yaml`, which releases dogtag with [cadence](https://github.com/whaaaley/cadence), at the version the workflow pins, once the checks pass, and then adds the programs that `scripts/programs` builds.
+When an upload fails, choose **Re-run failed jobs** on the run's page: it adds what is missing, also after a newer release, which **Re-run all jobs** can't.
 
 ## Code style
 
