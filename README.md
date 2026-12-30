@@ -317,8 +317,7 @@ The two work side by side, on the same files and in the same hook.
 
 ```
 main.go                  entry point
-names/                   the check of one name, which other programs can import
-  standard.json          the tags, places, languages and folders, the one file they come from
+names/                   the check of one name, and standard.json, where every tag comes from
 src/
   cli/                   the command, its usage page and its exit codes
   settings/              dogtag.toml
@@ -394,13 +393,74 @@ These were left out on purpose:
 
 ## Common issues
 
-**`"utils" is not a tag`.** It promises nothing about the file. Name what it does, such as `retry.ts`, or add a tag with its promise to `dogtag.toml`.
+### A word is no tag
 
-**A folder means something else here,** as `tools` with loose files in it. Rename the folder, or list its files as a `[[keep]]` in `dogtag.toml`, with the reason: `path = "tools/*"` for the loose ones, or `path = "tools/**"` for all below it. Dogtag then refuses neither the name nor the folders of such a file, and `dogtag cov` still counts it as kept when one of them is wrong.
+```
+dogtag: retry.utils.ts: "utils" is not a tag
+next: name it retryUtils.ts, or say better what it does
+```
 
-**A framework decides the name,** as in `[...slug].ts` or `posts.$id.tsx`. List the folder as a `[[keep]]` in `dogtag.toml`, with the reason.
+**Why:** Behind a dot stands only a tag, and each one promises something about the file.
 
-**The hook does not run.** Git reads `core.hooksPath` from each clone's own config, so run `git config core.hooksPath .hooks` there, and check that the hook is executable.
+**Fix:** Name what the file does, such as `retry.ts`, or give the word its promise in `dogtag.toml`:
+
+```toml
+version = 1
+
+[[tag]]
+name = "utils"
+promise = "Small helpers of one subject."
+languages = ["typescript"]
+```
+
+### A framework decides the name
+
+```
+dogtag: src/routes/posts.$id.tsx: "$id" is not a tag
+next: take it out of the name, or list the name under [[keep]] in dogtag.toml
+```
+
+**Why:** The framework reads the page's address from the file's name, so the name can't change.
+
+**Fix:** Keep the names in that folder, with the reason, in `dogtag.toml`:
+
+```toml
+version = 1
+
+[[keep]]
+path = "src/routes/**"
+why = "The router reads the address from the name."
+```
+
+### A folder is used another way
+
+```
+dogtag: tools/build.ts: the file lies loose in "tools", which has a folder for each thing
+next: move it into a folder of its own there
+```
+
+**Why:** The standard gives a few folder names, such as `tools`, a meaning of their own.
+
+**Fix:** Rename the folder, or keep its loose files, with the reason, in `dogtag.toml`:
+
+```toml
+version = 1
+
+[[keep]]
+path = "tools/*"
+why = "Loose scripts, one file each."
+```
+
+### The hook doesn't run
+
+**Why:** Git reads which folder holds the hooks from each clone's own settings.
+
+**Fix:** Run this once in the clone:
+
+```sh
+chmod +x .hooks/pre-commit
+git config core.hooksPath .hooks
+```
 
 ## License
 
