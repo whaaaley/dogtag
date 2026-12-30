@@ -113,8 +113,9 @@ func (s *Settings) Lists(file string) bool { return s.list.Lists(file) }
 
 // Judge gives the tags of a file and what is wrong with it, its name before its folders, and whether it is one to keep all the same.
 func (s *Settings) Judge(file string) (tags []string, wrong []*names.Failure, kept bool) {
-	tags, name := s.list.Read(from(s.Below, file))
-	for _, err := range []error{name, s.list.Place(from(s.Below, file))} {
+	whole := from(s.Below, file)
+	tags, name := s.list.Read(whole)
+	for _, err := range []error{name, s.list.Place(whole)} {
 		var failure *names.Failure
 		if errors.As(err, &failure) {
 			wrong = append(wrong, failure)
