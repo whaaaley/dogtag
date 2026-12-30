@@ -3,6 +3,7 @@ package coverage
 
 import (
 	"cmp"
+	"iter"
 	"maps"
 	"path"
 	"slices"
@@ -28,12 +29,17 @@ type Folder struct {
 	Wrong int    `json:"wrong"`
 }
 
-// Of counts the names of the files at these paths, one time each. The folder with the most wrong names comes first.
-func Of(paths []string, rules *settings.Settings) Count {
+// Of counts the names of the files at these paths, in the order Git lists them. The folder with the most wrong names comes first.
+func Of(paths iter.Seq[string], rules *settings.Settings) Count {
 	var count Count
 	folders := map[string]Folder{}
-	// Git names a file in conflict once for each side.
-	for _, file := range slices.Compact(slices.Sorted(slices.Values(paths))) {
+	last := ""
+	for file := range paths {
+		// Git names a file in conflict once for each side, one after another.
+		if file == last {
+			continue
+		}
+		last = file
 		verdict := rules.Judge(file)
 		if verdict.Other {
 			count.Other++

@@ -217,13 +217,3 @@ func BenchmarkPlace(b *testing.B) {
 		}
 	}
 }
-
-func BenchmarkRead(b *testing.B) {
-	l := Standard()
-	b.ReportAllocs()
-	for b.Loop() {
-		if _, err := l.Read("src/records/read_hot_edge_unix_test.go"); err != nil {
-			b.Fatal(err)
-		}
-	}
-}

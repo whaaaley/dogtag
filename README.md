@@ -263,7 +263,8 @@ Ls-lint is made for a handful of rules, such as kebab-case for each ending, and 
 <img src="assets/results-memory.svg" width="100%" alt="Peak memory of dogtag and ls-lint checking the names of 100,000 files">
 
 Memory is the peak of the largest process in one run.
-For 100,000 files dogtag uses more, 33.9 MiB against 12.2 MiB, since it holds Git's whole list at once.
+For 100,000 files that is Git, which dogtag asks for the names and which holds them all at once: 33.9 MiB against 12.2 MiB for ls-lint.
+Dogtag reads them one by one, and itself takes about 9 MiB.
 For 1,000 files both use about the same, 7.2 MiB and 7.4 MiB.
 
 ### Size

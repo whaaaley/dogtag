@@ -2,6 +2,7 @@ package coverage
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/whaaaley/dogtag/src/settings"
@@ -13,7 +14,7 @@ func count(t *testing.T, toml string, paths ...string) Count {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Of(paths, rules)
+	return Of(slices.Values(paths), rules)
 }
 
 func TestOfCountsEachNameOnce(t *testing.T) {
@@ -34,12 +35,6 @@ why = "The router decides."
 	want := Count{Names: 6, Follow: 4, Tagged: 2, Kept: 1, Wrong: 1, Other: 2, Folders: []Folder{{Path: "src", Names: 1, Wrong: 1}}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got  %+v\nwant %+v", got, want)
-	}
-}
-
-func TestOfCountsAPathOnceInAnyOrder(t *testing.T) {
-	if got := count(t, "version = 1", "read.go", "read_edge_hot.go", "read.go"); got.Names != 2 || got.Follow != 1 {
-		t.Errorf("got %+v", got)
 	}
 }
 

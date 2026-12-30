@@ -26,23 +26,12 @@ type Settings struct {
 	keep []*regexp.Regexp
 }
 
+// file takes its keys from the names of its fields.
 type file struct {
-	Version    int               `toml:"version"`
-	Tags       []tag             `toml:"tag"`
-	Separators map[string]string `toml:"separators"`
-	Keep       []keep            `toml:"keep"`
-}
-
-type tag struct {
-	Name      string   `toml:"name"`
-	Promise   string   `toml:"promise"`
-	Languages []string `toml:"languages"`
-	Place     string   `toml:"place"`
-}
-
-type keep struct {
-	Path string `toml:"path"`
-	Why  string `toml:"why"`
+	Version    int
+	Tag        []names.Tag
+	Separators map[string]string
+	Keep       []struct{ Path, Why string }
 }
 
 // longest is the longest path to keep in characters, as long as any a system can open, so that its pattern always compiles.
@@ -76,8 +65,8 @@ func Read(text []byte) (*Settings, error) {
 			return nil, err
 		}
 	}
-	for _, k := range f.Tags {
-		if err := s.list.Add(names.Tag{Name: k.Name, Promise: k.Promise, Languages: k.Languages, Place: k.Place}); err != nil {
+	for _, tag := range f.Tag {
+		if err := s.list.Add(tag); err != nil {
 			return nil, err
 		}
 	}

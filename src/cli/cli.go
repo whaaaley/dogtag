@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"iter"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -78,9 +79,10 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		say(reason, next)
 		return 2
 	}
-	var paths []string
-	var err error
-	covering, given := false, false
+	var given []string
+	var names iter.Seq[string]
+	var failed error // set once the names have been read
+	covering := false
 	switch {
 	case len(args) == 1 && (args[0] == "help" || args[0] == "--help"):
 		fmt.Fprint(stdout, page)
@@ -89,12 +91,12 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "dogtag", version())
 		return 0
 	case len(args) == 0:
-		paths, err = tracked()
+		names = tracked(&failed)
 	case len(args) == 1 && args[0] == "--staged":
-		paths, err = staged()
+		names = staged(&failed)
 	case covers(args[0]) && (len(args) == 1 || len(args) == 2 && args[1] == "--json"):
 		covering = true
-		paths, err = tracked()
+		names = tracked(&failed)
 	case covers(args[0]) || slices.ContainsFunc(args, func(arg string) bool { return arg == "" || arg[0] == '-' }):
 		return stop("usage: dogtag | dogtag --staged | dogtag <path>... | dogtag cov [--json] | dogtag --version | dogtag help", "run dogtag help for the full usage")
 	default:
@@ -103,26 +105,19 @@ func Run(args []string, stdout, stderr io.Writer) int {
 				return stop(arg+" is a folder", "run dogtag inside it to check all its files, or name the files")
 			}
 		}
-		paths, given = slices.Clone(args), true
-	}
-	if errors.Is(err, errNoGit) {
-		return stop(err.Error(), "install Git, or name the files to check")
-	}
-	if err != nil {
-		return stop(err.Error(), "run dogtag in a Git repository, or name the files to check")
+		given = slices.Clone(args)
+		names = slices.Values(given)
 	}
 	at, err := whereabouts()
 	if err != nil {
 		return stop(err.Error(), "make the current folder and those above it readable, then run dogtag again")
 	}
-	if given {
-		for i, name := range paths {
-			short, err := at.fromHere(name)
-			if err != nil {
-				return stop(err.Error(), "name files in folders that can be read")
-			}
-			paths[i] = filepath.ToSlash(filepath.Clean(short))
+	for i, name := range given {
+		short, err := at.fromHere(name)
+		if err != nil {
+			return stop(err.Error(), "name files in folders that can be read")
 		}
+		given[i] = filepath.ToSlash(filepath.Clean(short))
 	}
 	text, file, back, err := at.readSettings()
 	if err != nil {
@@ -133,17 +128,27 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return stop(file+": "+err.Error(), "fix "+file+", then run dogtag again")
 	}
 	rules.Below, rules.Back = at.below, back
-	if covering {
-		if err := printCoverage(stdout, coverage.Of(paths, rules), len(args) == 2); err != nil {
-			return stop("coverage: "+err.Error(), "mend what the line above names, then run dogtag cov again")
-		}
-		return 0
-	}
+	var count coverage.Count
 	code := 0
-	for _, path := range paths {
-		for _, failure := range rules.Check(path) {
-			say(path+": "+failure.Reason, failure.Next)
-			code = 1
+	if covering {
+		count = coverage.Of(names, rules)
+	} else {
+		for path := range names {
+			for _, failure := range rules.Check(path) {
+				say(path+": "+failure.Reason, failure.Next)
+				code = 1
+			}
+		}
+	}
+	if errors.Is(failed, errNoGit) {
+		return stop(failed.Error(), "install Git, or name the files to check")
+	}
+	if failed != nil {
+		return stop(failed.Error(), "run dogtag in a Git repository, or name the files to check")
+	}
+	if covering {
+		if err := printCoverage(stdout, count, len(args) == 2); err != nil {
+			return stop("coverage: "+err.Error(), "mend what the line above names, then run dogtag cov again")
 		}
 	}
 	return code

@@ -1,9 +1,12 @@
 package cli
 
 import (
+	"bufio"
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
+	"iter"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -107,22 +110,36 @@ func (p place) fromHere(path string) (string, error) {
 
 var errNoGit = exec.ErrNotFound
 
-func tracked() ([]string, error) { return git("ls-files", "-z") }
+func tracked(failed *error) iter.Seq[string] { return git(failed, "ls-files", "-z") }
 
-func staged() ([]string, error) {
-	return git("diff", "--cached", "--name-only", "--diff-filter=ACR", "--relative", "-z")
+func staged(failed *error) iter.Seq[string] {
+	return git(failed, "diff", "--cached", "--name-only", "--diff-filter=ACR", "--relative", "-z")
 }
 
-// git gives the paths a git command prints, each ended by a zero byte.
-func git(args ...string) ([]string, error) {
-	said, err := exec.Command("git", args...).Output()
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
-		reason, _, _ := strings.Cut(strings.TrimSpace(string(exit.Stderr)), "\n")
-		return nil, fmt.Errorf("git: %s", reason)
+// git starts a Git command and gives the paths it prints, each ended by a zero byte, as they come: a large project's list never stands in memory whole.
+// What went wrong is in failed once the paths have been read.
+func git(failed *error, args ...string) iter.Seq[string] {
+	command := exec.Command("git", args...)
+	var said strings.Builder
+	command.Stderr = &said
+	out, err := command.StdoutPipe()
+	if err == nil {
+		err = command.Start()
 	}
-	if err != nil {
-		return nil, err
+	return func(yield func(string) bool) {
+		if *failed = err; err != nil {
+			return
+		}
+		paths := bufio.NewReader(out)
+		for {
+			path, err := paths.ReadString(0)
+			if err != nil || !yield(path[:len(path)-1]) {
+				break
+			}
+		}
+		if err := command.Wait(); err != nil {
+			reason, _, _ := strings.Cut(strings.TrimSpace(said.String()), "\n")
+			*failed = fmt.Errorf("git: %s", cmp.Or(reason, err.Error()))
+		}
 	}
-	return strings.FieldsFunc(string(said), func(r rune) bool { return r == 0 }), nil
 }

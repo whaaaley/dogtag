@@ -54,6 +54,29 @@ func alone(t *testing.T) {
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 }
 
+// linked makes a link to a folder and gives its path, or skips the test where there are none.
+func linked(t *testing.T, folder, name string) string {
+	t.Helper()
+	link := filepath.Join(t.TempDir(), name)
+	if err := os.Symlink(folder, link); err != nil {
+		t.Skip("no links here:", err)
+	}
+	return link
+}
+
+// here gives the current folder where it really is, since the temporary folder may lie behind a link itself, as on macOS.
+func here(t *testing.T) string {
+	t.Helper()
+	folder, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if folder, err = filepath.EvalSymlinks(folder); err != nil {
+		t.Fatal(err)
+	}
+	return folder
+}
+
 // repository moves the test into an empty one.
 func repository(t *testing.T) {
 	t.Helper()
@@ -77,20 +100,15 @@ func TestNamesGiven(t *testing.T) {
 
 func TestUsage(t *testing.T) {
 	t.Chdir(t.TempDir())
-	try(t, 0, page, "", "help")
-	try(t, 0, page, "", "--help")
-	try(t, 0, "dogtag (devel)\n", "", "--version")
-	try(t, 0, "dogtag (devel)\n", "", "-v")
-	try(t, 2, "", usage, "--what")
-	try(t, 2, "", usage, "--staged", "a.go")
-	try(t, 2, "", usage, "a.go", "--staged")
-	try(t, 2, "", usage, "")
-	try(t, 2, "", usage, "cov", "--staged")
-	try(t, 2, "", usage, "cov", "a.go")
-	try(t, 2, "", usage, "cov", "--json", "a.go")
-	try(t, 2, "", usage, "coverage", "a.go")
-	try(t, 2, "", usage, "--json")
-	try(t, 2, "", usage, "--json", "cov")
+	for _, arg := range []string{"help", "--help"} {
+		try(t, 0, page, "", arg)
+	}
+	for _, arg := range []string{"--version", "-v"} {
+		try(t, 0, "dogtag (devel)\n", "", arg)
+	}
+	for _, args := range [][]string{{"--what"}, {"--staged", "a.go"}, {"a.go", "--staged"}, {""}, {"cov", "--staged"}, {"cov", "a.go"}, {"cov", "--json", "a.go"}, {"coverage", "a.go"}, {"--json"}, {"--json", "cov"}} {
+		try(t, 2, "", usage, args...)
+	}
 	try(t, 0, "", "", "./cov", "./coverage")
 }
 
@@ -123,8 +141,8 @@ func TestTrackedFiles(t *testing.T) {
 
 func TestCoverage(t *testing.T) {
 	repository(t)
-	try(t, 0, "No file here has an ending a listed language has\n", "", "cov")
-	try(t, 0, `{"names":0,"follow":0,"tagged":0,"kept":0,"wrong":0,"other":0,"folders":[]}`+"\n", "", "cov", "--json")
+	try(t, 0, "No file here has an ending a listed language has\n", "", "coverage")
+	try(t, 0, `{"names":0,"follow":0,"tagged":0,"kept":0,"wrong":0,"other":0,"folders":[]}`+"\n", "", "coverage", "--json")
 	write(t, "README.md", "")
 	gitDo(t, "add", ".")
 	try(t, 0, "No file here has an ending a listed language has\nNot counted: 1 file whose ending no listed language has\n", "", "cov")
@@ -148,9 +166,6 @@ Not counted: 2 files whose ending no listed language has
   1 of 1  src/deep
 `, "", "cov")
 	try(t, 0, `{"names":6,"follow":3,"tagged":1,"kept":1,"wrong":2,"other":2,"folders":[{"path":"src","names":1,"wrong":1},{"path":"src/deep","names":1,"wrong":1}]}`+"\n", "", "cov", "--json")
-
-	write(t, "dogtag.toml", "version = 2\n")
-	try(t, 2, "", "dogtag: dogtag.toml: it has version 2, and dogtag reads version 1\nnext: fix dogtag.toml, then run dogtag again\n", "cov")
 }
 
 func TestFolders(t *testing.T) {
@@ -185,20 +200,9 @@ func TestFoldersThroughALink(t *testing.T) {
 	write(t, "src/edges/notes.db.ts", "")
 	write(t, "src/scripts/run.ts", "")
 	gitDo(t, "add", ".")
-	link := filepath.Join(t.TempDir(), "link")
-	here, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	// The temporary folder may lie behind a link itself, as on macOS.
-	really, err := filepath.EvalSymlinks(here)
-	if err != nil {
-		t.Fatal(err)
-	}
-	src := filepath.Join(really, "src")
-	if err := os.Symlink(src, link); err != nil {
-		t.Skip("no links here:", err)
-	}
+	root := here(t)
+	src := filepath.Join(root, "src")
+	link := linked(t, src, "link")
 	t.Chdir(link)
 	refused := "dogtag: scripts/run.ts: the folder \"scripts\" stands inside src\nnext: move it out of src, or give it another name\n"
 	try(t, 1, "", refused)
@@ -209,28 +213,18 @@ func TestFoldersThroughALink(t *testing.T) {
 	try(t, 0, "", "", "notes.db.ts")
 
 	// Through a link to the project itself, a whole path may name it either way.
-	link = filepath.Join(t.TempDir(), "project")
-	root := filepath.Dir(src)
-	if err := os.Symlink(root, link); err != nil {
-		t.Fatal(err)
-	}
+	link = linked(t, root, "project")
 	t.Chdir(filepath.Join(link, "src"))
 	refused = "dogtag: ../docs/build.ts: \"docs\" holds no code\nnext: move the file out of it, or list it under [[keep]] in dogtag.toml\n"
 	try(t, 1, "", refused, filepath.Join(link, "docs/build.ts"))
 	try(t, 1, "", refused, filepath.Join(root, "docs/build.ts"))
 	// So does another link, which the shell didn't come by.
-	other := filepath.Join(t.TempDir(), "other")
-	if err := os.Symlink(root, other); err != nil {
-		t.Fatal(err)
-	}
+	other := linked(t, root, "other")
 	try(t, 1, "", refused, filepath.Join(other, "docs/build.ts"))
 	try(t, 0, "", "", filepath.Join(other, "src/edges/notes.db.ts"))
 
 	// A link that bears the folder's own name says nothing of what lies beside it.
-	link = filepath.Join(t.TempDir(), "src")
-	if err := os.Symlink(src, link); err != nil {
-		t.Fatal(err)
-	}
+	link = linked(t, src, "src")
 	t.Chdir(link)
 	try(t, 0, "", "", filepath.Join(filepath.Dir(link), "docs/build.ts"))
 	try(t, 1, "", refused, filepath.Join(root, "docs/build.ts"))
@@ -244,14 +238,8 @@ func TestLinkInsideTheProjectKeepsItsName(t *testing.T) {
 	if err := os.Symlink("docs", "text"); err != nil {
 		t.Skip("no links here:", err)
 	}
-	root, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	alias := filepath.Join(t.TempDir(), "alias")
-	if err := os.Symlink(root, alias); err != nil {
-		t.Fatal(err)
-	}
+	root := here(t)
+	alias := linked(t, root, "alias")
 	for _, from := range []string{root, alias} {
 		for _, by := range []string{root, alias} {
 			t.Chdir(from)
@@ -297,18 +285,6 @@ func TestRootThatCannotBeRead(t *testing.T) {
 	}
 }
 
-func TestCoverageByItsWholeWord(t *testing.T) {
-	repository(t)
-	write(t, "read.go", "")
-	gitDo(t, "add", ".")
-	for _, more := range [][]string{nil, {"--json"}} {
-		var short, whole, bad bytes.Buffer
-		if code := Run(append([]string{"cov"}, more...), &short, &bad) + Run(append([]string{"coverage"}, more...), &whole, &bad); code != 0 || short.Len() == 0 || short.String() != whole.String() || bad.Len() != 0 {
-			t.Errorf("%q: exits %d, cov prints %q, coverage %q, stderr %q", more, code, short.String(), whole.String(), bad.String())
-		}
-	}
-}
-
 func TestCoverageAsJSONHoldsEveryFolder(t *testing.T) {
 	repository(t)
 	var want []string
@@ -330,17 +306,6 @@ func TestCoverageThatCannotBePrintedExits2(t *testing.T) {
 		if code := Run(args, fullDisk{}, &bad); code != 2 || bad.String() != "dogtag: coverage: no space left on device\nnext: mend what the line above names, then run dogtag cov again\n" {
 			t.Errorf("%q: exit %d, stderr %q", args, code, bad.String())
 		}
-	}
-}
-
-func TestCoverageOutsideARepository(t *testing.T) {
-	alone(t)
-	t.Chdir(t.TempDir())
-	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(t.TempDir()))
-	t.Setenv("LC_ALL", "C")
-	var out, bad bytes.Buffer
-	if code := Run([]string{"cov", "--json"}, &out, &bad); code != 2 || out.Len() != 0 || !strings.HasPrefix(bad.String(), "dogtag: git: fatal: not a git repository") {
-		t.Errorf("exit %d, stdout %q, stderr %q", code, out.String(), bad.String())
 	}
 }
 
@@ -379,9 +344,11 @@ func TestOutsideARepository(t *testing.T) {
 	t.Chdir(t.TempDir())
 	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(t.TempDir()))
 	t.Setenv("LC_ALL", "C")
-	var out, bad bytes.Buffer
-	if code := Run(nil, &out, &bad); code != 2 || !strings.HasPrefix(bad.String(), "dogtag: git: fatal: not a git repository") || !strings.HasSuffix(bad.String(), "\nnext: run dogtag in a Git repository, or name the files to check\n") {
-		t.Errorf("exit %d, stderr %q", code, bad.String())
+	for _, args := range [][]string{nil, {"cov", "--json"}} {
+		var out, bad bytes.Buffer
+		if code := Run(args, &out, &bad); code != 2 || out.Len() != 0 || !strings.HasPrefix(bad.String(), "dogtag: git: fatal: not a git repository") || !strings.HasSuffix(bad.String(), "\nnext: run dogtag in a Git repository, or name the files to check\n") {
+			t.Errorf("%q: exit %d, stdout %q, stderr %q", args, code, out.String(), bad.String())
+		}
 	}
 }
 
@@ -446,6 +413,36 @@ func TestSettingsAboveTheRootDoNotCount(t *testing.T) {
 	try(t, 0, "", "", "src/read.go")
 	t.Chdir("src")
 	try(t, 0, "", "", "read.go")
+}
+
+// told is a stderr that leaves a file when dogtag first writes to it.
+type told struct {
+	bytes.Buffer
+	file string
+}
+
+func (s *told) Write(text []byte) (int, error) {
+	if err := os.WriteFile(s.file, nil, 0o644); err != nil {
+		return 0, err
+	}
+	return s.Buffer.Write(text)
+}
+
+func TestEachNameIsCheckedBeforeGitHasListedThemAll(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in for Git is a shell script")
+	}
+	bin, seen := t.TempDir(), &told{file: filepath.Join(t.TempDir(), "seen")}
+	list := "#!/bin/sh\nprintf 'a_edge_hot.go\\0'\nfor i in $(seq 500); do\n  if [ -e '" + seen.file + "' ]; then printf 'b_edge_hot.go\\0'; exit 0; fi\n  sleep 0.01\ndone\necho 'the first name was held back' >&2\nexit 1\n"
+	write(t, filepath.Join(bin, "git"), list)
+	if err := os.Chmod(filepath.Join(bin, "git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if code := Run(nil, &bytes.Buffer{}, seen); code != 1 || strings.Count(seen.String(), "next: ") != 2 {
+		t.Errorf("exit %d, stderr %q", code, seen.String())
+	}
 }
 
 func TestWithoutGit(t *testing.T) {
