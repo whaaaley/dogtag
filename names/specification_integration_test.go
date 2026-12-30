@@ -56,13 +56,13 @@ func TestSpecificationMatchesTheList(t *testing.T) {
 				continue
 			}
 			var promises []string
-			first := l.tags[strings.Split(cells[1], ", ")[0]]
+			first := l.tag(strings.Split(cells[1], ", ")[0])
 			limit, known := limits[strings.Join(first.Languages, " ")]
 			if !known {
 				t.Errorf("%s is for the languages %q, which this test has no words for", first.Name, first.Languages)
 			}
 			for _, name := range strings.Split(cells[1], ", ") {
-				tag := l.tags[name]
+				tag := l.tag(name)
 				if tag.Place != cells[0] {
 					t.Errorf("%s stands at the place %q in the list, and at %q in the specification", name, tag.Place, cells[0])
 				}

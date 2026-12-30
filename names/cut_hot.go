@@ -65,6 +65,6 @@ func (n name) open(front string) (string, []string) {
 
 // known reports whether the word is a tag in this language, wherever it stands.
 func (n name) known(word string) bool {
-	tag, listed := n.list.tags[word]
-	return listed && (len(tag.Languages) == 0 || slices.Contains(tag.Languages, n.language))
+	tag := n.list.tag(word)
+	return tag.Name != "" && (len(tag.Languages) == 0 || slices.Contains(tag.Languages, n.language))
 }

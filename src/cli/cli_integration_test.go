@@ -415,33 +415,21 @@ func TestSettingsAboveTheRootDoNotCount(t *testing.T) {
 	try(t, 0, "", "", "read.go")
 }
 
-// told is a stderr that leaves a file when dogtag first writes to it.
-type told struct {
-	bytes.Buffer
-	file string
-}
-
-func (s *told) Write(text []byte) (int, error) {
-	if err := os.WriteFile(s.file, nil, 0o644); err != nil {
-		return 0, err
-	}
-	return s.Buffer.Write(text)
-}
-
-func TestEachNameIsCheckedBeforeGitHasListedThemAll(t *testing.T) {
+// Git may name a file and fail afterwards, and half a list says nothing about the project.
+func TestNamesFromAFailedGitAreNotReported(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the stand-in for Git is a shell script")
 	}
-	bin, seen := t.TempDir(), &told{file: filepath.Join(t.TempDir(), "seen")}
-	list := "#!/bin/sh\nprintf 'a_edge_hot.go\\0'\nfor i in $(seq 500); do\n  if [ -e '" + seen.file + "' ]; then printf 'b_edge_hot.go\\0'; exit 0; fi\n  sleep 0.01\ndone\necho 'the first name was held back' >&2\nexit 1\n"
-	write(t, filepath.Join(bin, "git"), list)
+	bin := t.TempDir()
+	write(t, filepath.Join(bin, "git"), "#!/bin/sh\nprintf 'a_edge_hot.go\\0'\necho 'fatal: the index is broken' >&2\nexit 1\n")
 	if err := os.Chmod(filepath.Join(bin, "git"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Chdir(t.TempDir())
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	if code := Run(nil, &bytes.Buffer{}, seen); code != 1 || strings.Count(seen.String(), "next: ") != 2 {
-		t.Errorf("exit %d, stderr %q", code, seen.String())
+	var problem bytes.Buffer
+	if code := Run(nil, &bytes.Buffer{}, &problem); code != 2 || strings.Contains(problem.String(), "hot") || strings.Count(problem.String(), "next: ") != 1 {
+		t.Errorf("exit %d, stderr %q", code, problem.String())
 	}
 }
 

@@ -25,7 +25,6 @@ type List struct {
 	Paths     []Path     `json:"paths"`
 	// separators holds what a project sets for an ending, tags each tag by its name, and folders where each folder stands in Folders.
 	separators map[string]string
-	tags       map[string]Tag
 	folders    map[string]int
 }
 
@@ -47,7 +46,6 @@ type Tag struct {
 	Good      []string `json:"good"`
 	Bad       []string `json:"bad"`
 	own       bool
-	at        int // where its place stands in Places
 }
 
 type Sample struct {
@@ -70,13 +68,9 @@ func (f *Failure) Error() string { return f.Reason }
 
 // Standard gives a list of its own to each caller.
 func Standard() *List {
-	l := &List{separators: map[string]string{}, tags: map[string]Tag{}, folders: map[string]int{}}
+	l := &List{separators: map[string]string{}, folders: map[string]int{}}
 	if err := json.Unmarshal(standard, l); err != nil {
 		panic(err) // the file is built in, and the tests read it
-	}
-	for _, tag := range l.Tags {
-		tag.at = slices.Index(l.Places, tag.Place)
-		l.tags[tag.Name] = tag
 	}
 	for i, folder := range l.Folders {
 		l.folders[folder.Name] = i
@@ -93,13 +87,13 @@ func (l *List) Add(tag Tag) error {
 	for _, language := range l.Languages {
 		languages = append(languages, language.Name)
 	}
-	there, taken := l.tags[tag.Name]
+	there := l.tag(tag.Name)
 	switch {
 	case !word.MatchString(tag.Name):
 		return fmt.Errorf("the tag %q must be lowercase letters and digits", tag.Name)
 	case there.own:
 		return fmt.Errorf("the tag %q is listed twice", tag.Name)
-	case taken:
+	case there.Name != "":
 		return fmt.Errorf("the tag %q is already in the standard", tag.Name)
 	case strings.TrimSpace(tag.Promise) == "":
 		return fmt.Errorf("the tag %q has no promise", tag.Name)
@@ -111,11 +105,23 @@ func (l *List) Add(tag Tag) error {
 			return fmt.Errorf("the tag %q names the language %q, which is not one of %s", tag.Name, language, strings.Join(languages, ", "))
 		}
 	}
-	tag.own, tag.at = true, slices.Index(l.Places, tag.Place)
+	tag.own = true
 	l.Tags = append(l.Tags, tag)
-	l.tags[tag.Name] = tag
 	return nil
 }
+
+// tag gives the tag of this name, or one without a name.
+func (l *List) tag(name string) Tag {
+	for i := range l.Tags {
+		if l.Tags[i].Name == name {
+			return l.Tags[i]
+		}
+	}
+	return Tag{}
+}
+
+// place gives where a tag stands among the others in a name.
+func (l *List) place(name string) int { return slices.Index(l.Places, l.tag(name).Place) }
 
 // Separate sets another separator for one ending.
 func (l *List) Separate(ending, separator string) error {

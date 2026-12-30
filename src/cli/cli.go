@@ -129,14 +129,13 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	}
 	rules.Below, rules.Back = at.below, back
 	var count coverage.Count
-	code := 0
+	var wrong []string // held back until Git has listed every name without a failure
 	if covering {
 		count = coverage.Of(names, rules)
 	} else {
 		for path := range names {
 			for _, failure := range rules.Check(path) {
-				say(path+": "+failure.Reason, failure.Next)
-				code = 1
+				wrong = append(wrong, path+": "+failure.Reason, failure.Next)
 			}
 		}
 	}
@@ -151,7 +150,13 @@ func Run(args []string, stdout, stderr io.Writer) int {
 			return stop("coverage: "+err.Error(), "mend what the line above names, then run dogtag cov again")
 		}
 	}
-	return code
+	for i := 0; i < len(wrong); i += 2 {
+		say(wrong[i], wrong[i+1])
+	}
+	if len(wrong) > 0 {
+		return 1
+	}
+	return 0
 }
 
 // covers reports whether an argument asks for the counts, by the short name or the whole word.

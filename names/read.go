@@ -39,7 +39,7 @@ func (n name) counts(word string, after []string) bool {
 	if !n.known(word) {
 		return false
 	}
-	tag := n.list.tags[word]
+	tag := n.list.tag(word)
 	return len(tag.Before) == 0 || slices.ContainsFunc(tag.Before, func(wanted string) bool { return slices.Contains(after, wanted) })
 }
 
@@ -69,7 +69,7 @@ func (n name) wrong() *problem {
 	}
 	for i := range n.tags[min(1, len(n.tags)):] {
 		before, tag := n.tags[i], n.tags[i+1]
-		was, is := n.list.tags[before].at, n.list.tags[tag].at
+		was, is := n.list.place(before), n.list.place(tag)
 		switch {
 		case before == tag:
 			return &problem{reason: fmt.Sprintf("%q stands there twice", tag)}
@@ -90,7 +90,7 @@ func (n name) wrongWord() *problem {
 	unknown := slices.IndexFunc(n.loose, func(word string) bool { return !n.known(word) })
 	if unknown < 0 {
 		word := n.loose[len(n.loose)-1]
-		tag := n.list.tags[word]
+		tag := n.list.tag(word)
 		after := ""
 		if !slices.ContainsFunc(append(n.loose, n.tags...), func(word string) bool { return slices.Contains(tag.Before, word) }) {
 			after = sayBetter
@@ -130,7 +130,7 @@ func (n name) better() (string, bool) {
 			loose = append(loose, word)
 		}
 	}
-	slices.SortStableFunc(tags, func(a, b string) int { return n.list.tags[a].at - n.list.tags[b].at })
+	slices.SortStableFunc(tags, func(a, b string) int { return n.list.place(a) - n.list.place(b) })
 	tags = slices.Compact(tags)
 	outside := ""
 	if n.free() && len(loose) > 0 {

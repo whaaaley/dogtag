@@ -217,3 +217,19 @@ func BenchmarkPlace(b *testing.B) {
 		}
 	}
 }
+
+// Tags is open to a program that imports this package, and what it changes there counts.
+func TestAChangedTagListCounts(t *testing.T) {
+	l := Standard()
+	for i := range l.Tags {
+		if l.Tags[i].Name == "hot" {
+			l.Tags[i].Languages = []string{"typescript"}
+		}
+	}
+	if tags, err := l.Read("read_hot.go"); err != nil || len(tags) != 0 {
+		t.Errorf("read_hot.go holds %q, %v", tags, err)
+	}
+	if tags, err := l.Read("read.hot.ts"); err != nil || !slices.Equal(tags, []string{"hot"}) {
+		t.Errorf("read.hot.ts holds %q, %v", tags, err)
+	}
+}
