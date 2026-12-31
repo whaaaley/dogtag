@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/whaaaley/dogtag/actions/workflows/release.yaml"><img src="https://github.com/whaaaley/dogtag/actions/workflows/release.yaml/badge.svg" alt="Release"></a>
   <a href="https://pkg.go.dev/github.com/whaaaley/dogtag"><img src="https://pkg.go.dev/badge/github.com/whaaaley/dogtag.svg" alt="Go Reference"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-blue" alt="License: MIT"></a>
 </p>
 
 **Conventional Files: file names that say what a file is, checked before they land.**
@@ -358,7 +358,7 @@ scripts/
 Run each check from the repository's root:
 
 ```sh
-scripts/check lint       # gofmt, go vet for three systems, its own names, and the size chart
+scripts/check lint       # gofmt, go vet per system, exhaustive, own names, and the size chart
 scripts/check test       # go test ./...
 scripts/check cov        # the tests, and how much of the code they reach
 scripts/check decisions  # canon's rules in .canon/

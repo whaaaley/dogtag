@@ -35,20 +35,25 @@ verdict = "project"
 behavior = "which released version of the tool checks or releases the project"
 [files."scripts/check"]
 
-[[files."scripts/check".0dd64088bf86]]
-why = "Dogtag starts with a cov check that motto takes up once its locked script is opened."
-verdict = "project"
-behavior = "scripts/check cov prints how much of the code the tests reach"
-
-[[files."scripts/check".47a5457ef4ae]]
-why = "Dogtag starts with a cov check that motto takes up once its locked script is opened."
-verdict = "project"
-behavior = "the usage line names cov"
-
 [[files."scripts/check".881c5035104d]]
 why = "The comment names the project the checks belong to."
 verdict = "project"
 behavior = "none, the comment names this project"
+
+[[files."scripts/check".8cb58c38bb3a]]
+why = "Both have the same cov check, and only its place among the functions differs."
+verdict = "project"
+behavior = "none, the order of the functions"
+
+[[files."scripts/check".9ef7bd5f4fa2]]
+why = "Dogtag checks its own names with its own code, so it runs no released dogtag as motto does."
+verdict = "project"
+behavior = "which dogtag checks the names"
+
+[[files."scripts/check".ab7e928b799c]]
+why = "Both have the same cov check, and only its place among the functions differs."
+verdict = "project"
+behavior = "none, the order of the functions"
 
 [[files."scripts/check".f94a90ac4488]]
 why = "Dogtag checks its own names with its own code, and motto has no names of commits to check in its files."
