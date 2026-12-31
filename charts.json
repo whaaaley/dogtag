@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "charts": [
+    {
+      "file": "assets/results-time-small.svg",
+      "title": "Time to check 1,000 names, median",
+      "unit": "ms",
+      "date": "2026-12-30",
+      "computer": "Core i7-8700K, linux amd64",
+      "rows": [
+        {"name": "dogtag", "version": "v0.5.2", "value": 3.646, "low": 3.294, "high": 4.429, "ours": true},
+        {"name": "ls-lint", "version": "v2.3.2", "value": 5.886, "low": 5.171, "high": 8.711}
+      ]
+    },
+
+    {
+      "file": "assets/results-time.svg",
+      "title": "Time to check 100,000 names, median",
+      "unit": "ms",
+      "date": "2026-12-30",
+      "computer": "Core i7-8700K, linux amd64",
+      "rows": [
+        {"name": "dogtag", "version": "v0.5.2", "value": 116.825, "low": 108.537, "high": 138.039, "ours": true},
+        {"name": "ls-lint", "version": "v2.3.2", "value": 339.054, "low": 298.331, "high": 408.332}
+      ]
+    },
+
+    {
+      "file": "assets/results-memory.svg",
+      "title": "Peak memory for 100,000 names, median",
+      "unit": "MiB",
+      "date": "2026-12-30",
+      "computer": "Core i7-8700K, linux amd64",
+      "rows": [
+        {"name": "dogtag", "version": "v0.5.2", "value": 31.002, "low": 30.77, "high": 31.223, "ours": true},
+        {"name": "ls-lint", "version": "v2.3.2", "value": 9.912, "low": 9.477, "high": 10.484}
+      ]
+    },
+
+    {
+      "file": "assets/results-size.svg",
+      "title": "Lines of code",
+      "unit": "lines",
+      "date": "2026-12-31",
+      "rows": [
+        {"name": "dogtag", "value": 1509, "ours": true, "count": {"files": ["*.go"]}},
+        {"name": "ls-lint", "version": "v2.3.2", "value": 1312, "count": {"files": ["*.go"], "repository": "https://github.com/loeffel-io/ls-lint"}}
+      ]
+    }
+  ]
+}

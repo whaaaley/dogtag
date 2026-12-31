@@ -240,7 +240,7 @@ why = "The router reads the address from the file's name."
 Dogtag reads its list and settings once, asks Git once for the files, and opens none of them.
 
 [Run the benchmarks](docs/run-the-benchmarks.md) explains how to time dogtag against [ls-lint](https://ls-lint.org) yourself.
-`results.json` and `results-small.json` hold the measurements of December 30, 2026, of dogtag v0.5.2 and ls-lint v2.3.2, with the load each time.
+`charts.json` holds the measurements of December 30, 2026, of dogtag v0.5.2 and ls-lint v2.3.2.
 
 ### Time
 
@@ -274,7 +274,7 @@ On Linux, it is read with 2 MiB huge pages turned off, since one more or less wo
 
 The chart counts the Go code of both, without tests, blanks, comments or generated code.
 About 940 of dogtag's lines are the command. The others write the website and time the two tools.
-`scripts/loc.sh` draws it again from the tracked files.
+[Stave](https://github.com/whaaaley/stave) draws the charts from `charts.json`, and `stave count` counts the lines again.
 
 ## Works well with
 
@@ -341,13 +341,11 @@ CLAUDE.md                links to this README, for Claude Code
 .parity/                 which files dogtag keeps in step with its sibling projects
 countersign.toml         the checks and hooks only the maintainer may approve changes to
 .gitattributes           checks every text file out with LF line endings, on every platform
-results.json             benchmark measurements for 100,000 files
-results-small.json       the same for 1,000 files
+charts.json              the numbers behind each chart, from which stave draws it
 bench/                   the programs scripts/bench times the two tools with
 scripts/
   bench                  times dogtag against ls-lint
   check                  runs the lint, test and rule checks
-  loc.sh                 draws assets/results-size.svg
   programs               builds dogtag for each system a release offers
   share.sh               draws the pictures a link to the website shows
 .github/workflows/       the checks, the release once they pass, and the website
@@ -358,7 +356,7 @@ scripts/
 Run each check from the repository's root:
 
 ```sh
-scripts/check lint       # gofmt, go vet per system, exhaustive, own names, and the size chart
+scripts/check lint       # gofmt, go vet per system, exhaustive, own names, and the charts
 scripts/check test       # go test ./...
 scripts/check cov        # the tests, and how much of the code they reach
 scripts/check decisions  # canon's rules in .canon/
@@ -367,7 +365,7 @@ go run ./site            # writes the website to site/dist
 ```
 
 `go test -fuzz FuzzCheck -fuzztime 1m ./names` tries names nobody thought of.
-When `lint` names `assets/results-size.svg`, the chart shows another line count than the files have: `scripts/loc.sh` draws it again.
+When `lint` names a chart, it no longer shows what `charts.json` says or how many lines the files have: `go run github.com/whaaaley/stave@v0.1.2 count` draws it again.
 `lint` vets for Linux, macOS and Windows. `test` tries every combination of up to three tags with every separator against a second, plain check written from the grammar.
 The website opens from `site/dist` without a server. Its tests need Chrome or Chromium, to see that no label wraps.
 [Canon](https://github.com/whaaaley/canon) is a separate tool, and has to be installed.

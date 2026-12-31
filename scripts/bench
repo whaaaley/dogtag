@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-lslint=2.3.2 # the version timed, which scripts/loc.sh counts as well
+lslint=2.3.2 # the version timed, which charts.json counts as well
 cd "$(dirname "$0")/.."
 
 # Times dogtag at its newest tag against ls-lint on a tree of 1,000 files and one of 100,000, BENCH_RUNS times each (40 by default).
-# It writes results-small.json and results.json with their charts, and needs hyperfine and GNU time, which macOS names gtime.
+# It writes the numbers into charts.json, draws its three charts from it, and needs hyperfine and GNU time, which macOS names gtime.
 # It refuses to start while the one-minute load is above 1.5, unless BENCH_ANY_LOAD=1 is set.
 export LC_ALL=C
 load=$(uptime | sed 's/.*load averages*: *//; s/[, ].*//')
@@ -54,13 +54,8 @@ wrong=$(grep -c '' "$work/expected.txt") # wc pads its count on macOS
 echo "both refuse the same $wrong wrong names"
 
 for tree in small large; do
-  files="1,000 files" count=1000
-  [ "$tree" = small ] || { files="100,000 files"; count=100000; }
-  mkdir -p "$work/$tree-results/assets"
-  env -C "$work/$tree-results" "$work/bench" "${BENCH_RUNS:-40}" "$load" "$gnutime" "$work" "$work/$tree" \
-    "Time to check the names of $files, median" "Peak memory of the largest process, $files, median" "$count" "$wrong" \
+  charts=(assets/results-time.svg assets/results-memory.svg)
+  [ "$tree" = large ] || charts=(assets/results-time-small.svg -)
+  "$work/bench" "${BENCH_RUNS:-40}" "$gnutime" "$work" "$work/$tree" "${charts[@]}" \
     dogtag "$tag" "$work/dogtag" ls-lint "v$lslint" "$work/ls_lint"
 done
-mv "$work/small-results/results.json" results-small.json
-mv "$work/small-results/assets/results-time.svg" assets/results-time-small.svg
-cp -r "$work/large-results/." .

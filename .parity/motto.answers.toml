@@ -5,6 +5,12 @@
 why = "owner.toml leaves every public project; standards checks for the name itself."
 verdict = "project"
 behavior = "which shared rule files the project holds"
+[files.".canon/scripts.toml"]
+
+[[files.".canon/scripts.toml".8dc63254f0ba]]
+why = "A script here ends in .sh and motto has none."
+verdict = "project"
+behavior = "canon check would no longer hold it to the rules for scripts."
 [files.".github/workflows/check.yaml"]
 
 [[files.".github/workflows/check.yaml".51f6c362063e]]
@@ -59,9 +65,3 @@ behavior = "none, the order of the functions"
 why = "Dogtag checks its own names with its own code, and motto has no names of commits to check in its files."
 verdict = "project"
 behavior = "scripts/check lint refuses a file of dogtag's own whose name breaks the standard"
-[files."scripts/loc.sh"]
-
-[[files."scripts/loc.sh".7419dbd5c84a]]
-why = "Each project's size chart compares it with the tools that do the same job."
-verdict = "project"
-behavior = "which projects the size chart shows"

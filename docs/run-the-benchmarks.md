@@ -8,7 +8,7 @@
 scripts/bench
 ```
 
-This times the newest release against [ls-lint](https://ls-lint.org), on 1,000 and on 100,000 files. It writes the numbers to `results-small.json` and `results.json`, and draws their charts.
+This times the newest release against [ls-lint](https://ls-lint.org), on 1,000 and on 100,000 files. It writes the numbers to `charts.json`, and has [stave](https://github.com/whaaaley/stave) draw its three charts from them.
 
 It installs ls-lint with Go. You need [hyperfine](https://github.com/sharkdp/hyperfine) and GNU time, which macOS names `gtime`.
 
