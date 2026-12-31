@@ -240,7 +240,7 @@ why = "The router reads the address from the file's name."
 Dogtag reads its list and settings once, asks Git once for the files, and opens none of them.
 
 [Run the benchmarks](docs/run-the-benchmarks.md) explains how to time dogtag against [ls-lint](https://ls-lint.org) yourself.
-`results.json` and `results-small.json` hold the measurements of December 27, 2026, of dogtag v0.1.5 and ls-lint v2.3.2, with the load each time.
+`results.json` and `results-small.json` hold the measurements of December 30, 2026, of dogtag v0.5.2 and ls-lint v2.3.2, with the load each time.
 
 ### Time
 
@@ -249,7 +249,7 @@ Dogtag reads its list and settings once, asks Git once for the files, and opens 
 <img src="assets/results-time-small.svg" width="100%" alt="Time of dogtag and ls-lint to check the names of 1,000 files">
 
 Each tool checks a tree of TypeScript files 40 times, after rounds that are not counted.
-The median for 100,000 files is 97 ms for dogtag and 352 ms for ls-lint, and for 1,000 files 4.2 ms and 5.7 ms.
+The median for 100,000 files is 117 ms for dogtag and 339 ms for ls-lint, and for 1,000 files 3.6 ms and 5.9 ms.
 
 Both hold the same rules there: the standard's tags, up to three in a name, in their order.
 Ls-lint reads them from an `.ls-lint.yml` with one line for each right ending, which `bench/tree` writes from dogtag's list.
@@ -263,9 +263,10 @@ Ls-lint is made for a handful of rules, such as kebab-case for each ending, and 
 <img src="assets/results-memory.svg" width="100%" alt="Peak memory of dogtag and ls-lint checking the names of 100,000 files">
 
 Memory is the peak of the largest process in one run.
-For 100,000 files that is Git, which dogtag asks for the names and which holds them all at once: 33.9 MiB against 12.2 MiB for ls-lint.
-Dogtag reads them one by one, and itself takes about 9 MiB.
-For 1,000 files both use about the same, 7.2 MiB and 7.4 MiB.
+For 100,000 files that is Git, which dogtag asks for the names and which holds them all at once: 31.0 MiB against 9.9 MiB for ls-lint.
+Dogtag reads them one by one, and itself takes about 12 MiB.
+For 1,000 files it is 4.2 MiB for dogtag and 5.2 MiB for ls-lint.
+On Linux, it is read with 2 MiB huge pages turned off, since one more or less would move a peak by 2 MiB.
 
 ### Size
 

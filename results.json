@@ -2,35 +2,35 @@
   "arch": "amd64",
   "files": 100000,
   "go": "go1.27.4",
-  "load": "1.40",
+  "load": "1.93",
   "platform": "linux",
   "rows": [
     {
       "tool": "dogtag",
-      "version": "v0.1.5",
+      "version": "v0.5.2",
       "time": {
-        "min": 89.754,
-        "median": 96.65,
-        "max": 124.621
+        "min": 108.537,
+        "median": 116.825,
+        "max": 138.039
       },
       "memory": {
-        "min": 31.828,
-        "median": 33.881,
-        "max": 34.297
+        "min": 30.77,
+        "median": 31.002,
+        "max": 31.223
       }
     },
     {
       "tool": "ls-lint",
       "version": "v2.3.2",
       "time": {
-        "min": 317.484,
-        "median": 351.515,
-        "max": 428.685
+        "min": 298.331,
+        "median": 339.054,
+        "max": 408.332
       },
       "memory": {
-        "min": 11.082,
-        "median": 12.152,
-        "max": 14.258
+        "min": 9.477,
+        "median": 9.912,
+        "max": 10.484
       }
     }
   ],
