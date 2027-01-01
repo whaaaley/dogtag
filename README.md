@@ -71,6 +71,7 @@ Only added, copied and renamed files are checked there, so a project can start t
 
 A coding agent sees a file's name long before its code, and often instead of it.
 A name that says "this runs often" or "this reaches outside the program" tells it which rules hold there, and lets a linter aim at just those files.
+
 That works only while every name keeps to one list, so dogtag refuses the others as they are added.
 
 It is inspired by Lauren Tan (poteto), who spoke on Syntax about putting context into file names: [Poteto's secret to quality AI Code, from 12:20](https://www.youtube.com/watch?v=oUxt3qG3QvE&t=740s).
@@ -150,6 +151,7 @@ A test against the real thing  match_integration_test.go  match.integration.test
 
 The separator follows the language, and the order of the tags is the same everywhere.
 Some tags are for every language. Others are for one or a few, such as `router` for TypeScript and `cgo` for Go, and are ordinary words elsewhere.
+
 [The specification](docs/specification.md), which is also [the website](https://whaaaley.github.io/dogtag/), lists every tag with its promise, and [names/standard.json](names/standard.json) holds the same list for programs.
 
 Dogtag refuses:
@@ -254,8 +256,10 @@ The median for 100,000 files is 117 ms for dogtag and 339 ms for ls-lint, and fo
 Both hold the same rules there: the standard's tags, up to three in a name, in their order.
 Ls-lint reads them from an `.ls-lint.yml` with one line for each right ending, which `bench/tree` writes from dogtag's list.
 Each line holds ls-lint's own `lowercase` rule, one of its cheapest, since ls-lint needs a rule for each ending.
+
 Before the timing starts, both must pass every name in the two trees and refuse all 5,896 wrong ones in a third, and a failed timed run ends the benchmark.
 Dogtag gets the names from Git, and ls-lint walks the folders.
+
 Ls-lint is made for a handful of rules, such as kebab-case for each ending, and was not timed with those.
 
 ### Memory
@@ -265,6 +269,7 @@ Ls-lint is made for a handful of rules, such as kebab-case for each ending, and 
 Memory is the peak of the largest process in one run.
 For 100,000 files that is Git, which dogtag asks for the names and which holds them all at once: 31.0 MiB against 9.9 MiB for ls-lint.
 Dogtag reads them one by one, and itself takes about 12 MiB.
+
 For 1,000 files it is 4.2 MiB for dogtag and 5.2 MiB for ls-lint.
 On Linux, it is read with 2 MiB huge pages turned off, since one more or less would move a peak by 2 MiB.
 
@@ -280,6 +285,7 @@ About 940 of dogtag's lines are the command. The others write the website and ti
 
 Dogtag needs none of these other tools.
 It checks the names, and a rule tool can check the contents, since the tag in a name picks the files its rules are for.
+
 [Canon](https://github.com/whaaaley/canon), by the author of dogtag, does that for text, code patterns and settings.
 In a `canon.toml`, this rule keeps three slow things out of Go files that end in `_hot`:
 
@@ -366,14 +372,17 @@ go run ./site            # writes the website to site/dist
 
 `go test -fuzz FuzzCheck -fuzztime 1m ./names` tries names nobody thought of.
 When `lint` names a chart, it no longer shows what `charts.json` says or how many lines the files have: `go run github.com/whaaaley/stave@v0.1.2 count` draws it again.
+
 `lint` vets for Linux, macOS and Windows. `test` tries every combination of up to three tags with every separator against a second, plain check written from the grammar.
 The website opens from `site/dist` without a server. Its tests need Chrome or Chromium, to see that no label wraps.
+
 [Canon](https://github.com/whaaaley/canon) is a separate tool, and has to be installed.
 A GitHub page passes with a description of 115 to 140 characters, a website, at least five topics with `go` among them, and the three badges at the top of the README.
 
 ## Releases
 
 Each push to `main` runs `.github/workflows/release.yaml`, which releases dogtag with [cadence](https://github.com/whaaaley/cadence), at the version the workflow pins, once the checks pass, and then adds the programs that `scripts/programs` builds. The website goes online in the same run.
+
 When an upload fails, choose **Re-run failed jobs** on the run's page: it adds what is missing, also after a newer release, which **Re-run all jobs** can't.
 
 ## Code style
