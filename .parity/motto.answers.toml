@@ -29,10 +29,10 @@ why = "A new project starts at the newest release of each tool, and motto moves 
 verdict = "project"
 behavior = "which released version of the tool checks or releases the project"
 
-[[files.".github/workflows/release.yaml".555c7f72750e]]
-why = "Dogtag offers ready programs to people without Go, and motto is installed with go install."
+[[files.".github/workflows/release.yaml".659d877979e2]]
+why = "Dogtag offers ready programs to people without Go, and its website goes out in the same run, so a failed check holds both back."
 verdict = "project"
-behavior = "dogtag's release carries programs"
+behavior = "Each release has a program for five systems, and the website shows what main holds"
 [files.".hooks/commit-msg"]
 
 [[files.".hooks/commit-msg".7ee80bfd8678]]

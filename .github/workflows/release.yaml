@@ -96,3 +96,48 @@ jobs:
             if [ -n "$state" ]; then gh release delete-asset "$TAG" "$file" --repo "$REPO" --yes; fi
             gh release upload "$TAG" "$file" --repo "$REPO"
           done
+
+  # The website is built from the list, the specification and the logo on main, and served by GitHub Pages.
+  pages:
+    name: Pages
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      # No label may wrap, and the specification has to match the list, before anyone sees the pages.
+      - name: Test and build the pages
+        run: |
+          go test ./site ./names
+          go run ./site
+
+      - name: Upload the pages
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/dist
+
+  site:
+    name: Site
+    needs: pages
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
