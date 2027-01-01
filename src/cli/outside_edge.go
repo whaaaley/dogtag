@@ -17,9 +17,8 @@ import (
 // Without one it gives no text.
 func (p place) readSettings() (text []byte, file, back string, err error) {
 	for folder := p.here; ; folder = filepath.Dir(folder) {
-		// Both ways lead along folders just gone through, so neither can fail.
-		file, _ = filepath.Rel(p.here, filepath.Join(folder, settingsFile))
-		back, _ = filepath.Rel(folder, p.here)
+		file, _ = filepath.Rel(p.here, filepath.Join(folder, settingsFile)) // along folders just gone through, so it can't fail
+		back, _ = filepath.Rel(folder, p.here)                              // the same way back
 		text, err = os.ReadFile(file)
 		if !errors.Is(err, fs.ErrNotExist) {
 			return text, filepath.ToSlash(file), filepath.ToSlash(back), err
